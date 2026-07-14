@@ -1,0 +1,17 @@
+footer{
+
+height:80px;
+
+background:#0f172a;
+
+color:white;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+margin-top:50px;
+
+}
