@@ -19,8 +19,8 @@ function Checkout() {
 
   const handleOrder = () => {
     if (!defaultAddress) {
-      setMessage("Please add a default address first.");
-      setTimeout(() => navigate("/address"), 900);
+      setMessage("Please save a delivery address in Orders first.");
+      setTimeout(() => navigate("/orders"), 900);
       return;
     }
 
@@ -75,8 +75,8 @@ function Checkout() {
         ) : (
           <div className="address-box">
             <h3>No Default Address Found</h3>
-            <button type="button" onClick={() => navigate("/address")}>
-              Add Address
+            <button type="button" onClick={() => navigate("/orders")}>
+              Add Address in Orders
             </button>
           </div>
         )}

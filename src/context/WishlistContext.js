@@ -1,4 +1,6 @@
-import { createContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { AuthContext } from "./AuthContext";
+import { getUserStorageKey } from "../utils/storageKey";
 
 export const WishlistContext = createContext({
   wishlist: [],
@@ -10,14 +12,21 @@ export const WishlistContext = createContext({
 });
 
 export const WishlistProvider = ({ children }) => {
+  const { currentUser } = useContext(AuthContext);
+  const storageKey = getUserStorageKey(currentUser?.uid, "wishlist");
   const [wishlist, setWishlist] = useState(() => {
-    const data = localStorage.getItem("wishlist");
+    const data = localStorage.getItem(storageKey);
     return data ? JSON.parse(data) : [];
   });
 
   useEffect(() => {
-    localStorage.setItem("wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
+    const saved = localStorage.getItem(storageKey);
+    setWishlist(saved ? JSON.parse(saved) : []);
+  }, [storageKey]);
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(wishlist));
+  }, [wishlist, storageKey]);
 
   const addToWishlist = (project) => {
     const exists = wishlist.find((item) => item.id === project.id);

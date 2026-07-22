@@ -1,4 +1,6 @@
-import { createContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { AuthContext } from "./AuthContext";
+import { getUserStorageKey } from "../utils/storageKey";
 
 export const CartContext = createContext({
   cart: [],
@@ -11,14 +13,21 @@ export const CartContext = createContext({
 });
 
 export const CartProvider = ({ children }) => {
+  const { currentUser } = useContext(AuthContext);
+  const storageKey = getUserStorageKey(currentUser?.uid, "cart");
   const [cart, setCart] = useState(() => {
-    const savedCart = localStorage.getItem("cart");
+    const savedCart = localStorage.getItem(storageKey);
     return savedCart ? JSON.parse(savedCart) : [];
   });
 
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cart));
-  }, [cart]);
+    const savedCart = localStorage.getItem(storageKey);
+    setCart(savedCart ? JSON.parse(savedCart) : []);
+  }, [storageKey]);
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(cart));
+  }, [cart, storageKey]);
 
   const cartCount = useMemo(
     () => cart.reduce((total, item) => total + (item.quantity || 1), 0),

@@ -1,14 +1,15 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { CartContext } from "../context/CartContext";
 import { OrderContext } from "../context/OrderContext";
 import { ReviewContext } from "../context/ReviewContext";
 import { WishlistContext } from "../context/WishlistContext";
+import { AuthContext } from "../context/AuthContext";
 import ProjectCard from "../components/ProjectCard";
 import projects from "../data/projects";
 import projectDetails from "../data/projectDetails";
 import "./ProjectDetails.css";
-
+import artists from "../data/artists";
 function ProjectDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -16,22 +17,86 @@ function ProjectDetails() {
   const { toggleWishlist, isInWishlist } = useContext(WishlistContext);
   const { hasPurchasedProduct } = useContext(OrderContext);
   const { addReview, getReviewsByProduct, getAverageRating } = useContext(ReviewContext);
+  const { currentUser } = useContext(AuthContext);
+  const location = useLocation();
 
   const project = useMemo(() => {
-    const baseProject = projects.find((item) => item.id === Number(id));
-    const detailedProject = projectDetails.find((item) => item.id === Number(id));
+  // Existing engineering project
+  const baseProject = projects.find(
+    (item) => String(item.id) === String(id)
+  );
 
-    return (
-      detailedProject || {
-        ...baseProject,
-        images: [baseProject?.image, `https://picsum.photos/600/400?${Number(id) + 40}`, `https://picsum.photos/600/400?${Number(id) + 80}`, `https://picsum.photos/600/400?${Number(id) + 120}`],
-        description:
-          "Ready-made academic project with components, documentation support, and demonstration-friendly presentation.",
-        features: ["Ready to demonstrate", "Student friendly", "Tested concept", "Documentation support"],
-        components: ["Main module", "Project report", "Circuit or source files", "Setup support"],
-      }
+  // Existing detailed project
+  const detailedProject = projectDetails.find(
+    (item) => String(item.id) === String(id)
+  );
+
+  if (detailedProject) return detailedProject;
+
+  if (baseProject) {
+    return {
+      ...baseProject,
+      images: [
+        baseProject.image,
+        `https://picsum.photos/600/400?${id}1`,
+        `https://picsum.photos/600/400?${id}2`,
+        `https://picsum.photos/600/400?${id}3`,
+      ],
+      description:
+        "Ready-made academic project with documentation and support.",
+      features: [
+        "Ready to Demonstrate",
+        "Student Friendly",
+        "Documentation Included",
+      ],
+      components: [
+        "Project Files",
+        "Report",
+        "Required Components",
+      ],
+    };
+  }
+
+  // Search Artwork
+  for (const artist of artists) {
+    const sketch = artist.sketches.find(
+      (item) => item.id === id
     );
-  }, [id]);
+
+    if (sketch) {
+      return {
+        ...sketch,
+
+        images: [
+          sketch.image,
+          sketch.image,
+          sketch.image,
+          sketch.image,
+        ],
+
+        description:
+          "Premium handmade artwork created by a professional artist.",
+
+        features: [
+          "100% Handmade",
+          "Premium Paper",
+          "Safe Packaging",
+          "Artist Verified",
+        ],
+
+        components: [
+          "Original Sketch",
+          "Certificate",
+          "Premium Packaging",
+        ],
+
+        artistName: artist.name,
+      };
+    }
+  }
+
+  return null;
+}, [id]);
 
   const [showReviewPopup, setShowReviewPopup] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
@@ -46,9 +111,15 @@ function ProjectDetails() {
   const reviews = getReviewsByProduct(project?.id);
   const averageRating = getAverageRating(project?.id, project?.rating);
   const verifiedBuyer = hasPurchasedProduct(project?.id);
-  const relatedProducts = projects
-    .filter((item) => item.branch === project?.branch && item.id !== project?.id)
-    .slice(0, 3);
+  const relatedProducts = project
+  ? projects
+      .filter(
+        (item) =>
+          item.branch === project.branch &&
+          item.id !== project.id
+      )
+      .slice(0, 3)
+  : [];
 
   useEffect(() => {
     if (!project?.id) return;
@@ -87,8 +158,28 @@ function ProjectDetails() {
   }
 
   const handleBuyNow = () => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
     setCart([{ ...project, image: project.image || project.images?.[0], quantity: 1 }]);
     navigate("/checkout");
+  };
+
+  const handleAddToCart = () => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+    addToCart({ ...project, image: project.image || project.images?.[0] });
+  };
+
+  const handleWishlistToggle = () => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+    toggleWishlist({ ...project, image: project.image || project.images?.[0] });
   };
 
   const handleReviewImages = (event) => {
@@ -188,6 +279,11 @@ function ProjectDetails() {
         <div className="right">
           <span className="detail-category">{project.branch}</span>
           <h1>{project.name}</h1>
+          {project.artistName && (
+  <p className="artist-credit">
+    By {project.artistName}
+  </p>
+)}
 
           <div className="detail-rating">
             <span>★ {averageRating}</span>
@@ -222,7 +318,7 @@ function ProjectDetails() {
             <button
               type="button"
               className="cart-action"
-              onClick={() => addToCart({ ...project, image: project.image || project.images?.[0] })}
+              onClick={handleAddToCart}
             >
               Add To Cart
             </button>
@@ -232,7 +328,7 @@ function ProjectDetails() {
             <button
               type="button"
               className={`wish-action ${isInWishlist(project.id) ? "active" : ""}`}
-              onClick={() => toggleWishlist({ ...project, image: project.image || project.images?.[0] })}
+              onClick={handleWishlistToggle}
             >
               {isInWishlist(project.id) ? "♥ Wishlist" : "♡ Wishlist"}
             </button>

@@ -33,6 +33,27 @@ const categories = [
   },
 ];
 
+const services = [
+  {
+    name: "Room Rent Hub",
+    icon: "🏠",
+    description: "Find PGs, rooms and rental properties easily.",
+    link: "https://room-renthub.netlify.app/", // Replace with your actual URL
+  },
+  {
+    name: "Leaf Saathi",
+    icon: "🌿",
+    description: "Plant care, gardening and green community platform.",
+    link: "https://leafsaathi.netlify.app", // Replace with your actual URL
+  },
+  {
+    name: "Stationery Shop",
+    icon: "🛒",
+    description: "Buy notebooks, pens and study essentials online.",
+    link: "https://stationery-shops.netlify.app/", // Replace with your actual URL
+  },
+];
+
 function Home() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -72,15 +93,16 @@ function Home() {
           </p>
 
           <div className="hero-actions">
-            <a href="#trending" className="hero-cta">
+            <a href="#trending" className="hero-cta hero-btn">
               Shop Projects
             </a>
-            <Link to="/business" className="hero-cta glow-btn">
+            <Link to="/business" className="hero-cta hero-btn">
               Business Solutions
             </Link>
-            <Link to="/social" className="hero-cta secondary glow-btn social-glow">
+            <Link to="/social" className="hero-cta hero-btn">
               Open Social Hub
             </Link>
+          
           </div>
         </div>
       </section>
@@ -105,6 +127,26 @@ function Home() {
           ))}
         </div>
       </section>
+
+      <section className="services-section">
+  <h2 className="section-title">Our Services</h2>
+
+  <div className="services-grid">
+    {services.map((service) => (
+      <a
+        key={service.name}
+        href={service.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="service-card"
+      >
+        <div className="service-icon">{service.icon}</div>
+        <h3>{service.name}</h3>
+        <p>{service.description}</p>
+      </a>
+    ))}
+  </div>
+</section>
 
       <section className="featured" id="trending">
         <div className="section-heading">
@@ -168,15 +210,87 @@ function Home() {
         </div>
       </section>
 
-      <section className="art-section">
-        <div className="art-card">
-          <Paintbrush size={44} />
-          <span className="section-kicker">Coming Soon</span>
-          <h2>Original Paintings Marketplace</h2>
-          <p>Luxury artwork listings, artist profiles, and collector-ready checkout.</p>
-          <strong>Coming Soon</strong>
-        </div>
-      </section>
+      <section className="artists-section">
+  <div className="section-heading">
+    <span className="section-kicker">Featured Artists</span>
+    <h2>Discover Original Handmade Sketches</h2>
+    <p>
+      Browse artwork from talented artists, purchase original sketches,
+      or request your own custom drawing.
+    </p>
+  </div>
+
+  <div className="artists-grid">
+    <Link to="/artist/artist1" className="artist-card">
+      <img
+        src="/images/artists/artist1/t.jpeg"
+        alt="Artist 1"
+      />
+
+      <div className="artist-info">
+        <h3>Artist One</h3>
+
+        <p>
+          Pencil Portrait & Realistic Sketch Artist
+        </p>
+
+        <ul>
+          <li>✔ Original Handmade Sketches</li>
+          <li>✔ Custom Portrait Artist</li>
+          <li>✔ Premium Artwork</li>
+        </ul>
+
+        <button>View Gallery</button>
+      </div>
+    </Link>
+
+    <Link to="/artist/artist2" className="artist-card">
+      <img
+        src="/images/artists/artist2/r.jpeg"
+        alt="Artist 2"
+      />
+
+      <div className="artist-info">
+        <h3>Artist Two</h3>
+
+        <p>
+          Charcoal & Creative Drawing Artist
+        </p>
+
+        <ul>
+          <li>✔ Handmade Sketches</li>
+          <li>✔ Gift Portraits</li>
+          <li>✔ Creative Artworks</li>
+        </ul>
+
+        <button>View Gallery</button>
+      </div>
+    </Link>
+
+    <Link to="/artist/artist3" className="artist-card">
+      <img
+        src="/images/artists/artist3/s.jpeg"
+        alt="Artist 3"
+      />
+
+      <div className="artist-info">
+        <h3>Artist Three</h3>
+
+        <p>
+          Professional Portrait Sketch Artist
+        </p>
+
+        <ul>
+          <li>✔ Realistic Drawings</li>
+          <li>✔ Customized Sketches</li>
+          <li>✔ Fine Detailing</li>
+        </ul>
+
+        <button>View Gallery</button>
+      </div>
+    </Link>
+  </div>
+</section>
 
       <section className="featured-projects">
         <div className="section-heading">

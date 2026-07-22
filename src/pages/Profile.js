@@ -1,471 +1,334 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { UserContext } from "../context/UserContext";
-import { emptyProfile, normalizeProfile, saveStoredProfile } from "../utils/profileStorage";
-import "./Profile.css";
-
-import WebcamCapture from "../components/WebcamCapture";
-import ImageCropper from "../components/ImageCropper";
-import { useDropzone } from "react-dropzone";
-import {
-  Camera,
-  ImagePlus,
-  MonitorUp,
-  Save,
+﻿import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Code,
+  Cpu,
+  FileText,
+  Globe2,
+  Layers,
+  LifeBuoy,
+  Monitor,
   ShieldCheck,
   Sparkles,
-  Trash2,
-  UploadCloud,
-  X,
+  Star,
+  TrendingUp,
+  Users,
+  Zap,
 } from "lucide-react";
-
-const DEFAULT_AVATAR =
-  "data:image/svg+xml,%3Csvg width='240' height='240' viewBox='0 0 240 240' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='240' height='240' rx='120' fill='%23E7EEF8'/%3E%3Ccircle cx='120' cy='91' r='42' fill='%2390A4BD'/%3E%3Cpath d='M48 204C55.5 164.5 84.5 143 120 143C155.5 143 184.5 164.5 192 204' fill='%2390A4BD'/%3E%3C/svg%3E";
+import "./Profile.css";
 
 function Profile() {
-  const { user, updateUser } = useContext(UserContext);
-
-  const [showPopup, setShowPopup] = useState(false);
-  const [showWebcam, setShowWebcam] = useState(false);
-  const [cropImage, setCropImage] = useState("");
-  const [toast, setToast] = useState("");
-  const [isDirty, setIsDirty] = useState(false);
-
-  const fileInputRef = useRef(null);
-  const toastTimerRef = useRef(null);
-
-  const [form, setForm] = useState(normalizeProfile(user || emptyProfile));
-
-  const [image, setImage] = useState(user?.image || "");
-
-  const displayImage = image || DEFAULT_AVATAR;
-
-  useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-
-    if (savedUser) {
-      try {
-        const parsedUser = JSON.parse(savedUser);
-        const loadedUser = normalizeProfile(parsedUser);
-
-        setForm(loadedUser);
-        setImage(loadedUser.image || "");
-        updateUser(loadedUser);
-      } catch (error) {
-        console.error("Failed to load saved user:", error);
-      }
-    } else if (user) {
-      const loadedUser = normalizeProfile(user);
-      setForm(loadedUser);
-      setImage(loadedUser.image || "");
-    }
-  }, [updateUser, user]);
-
-  const showSuccessToast = () => {
-    setToast("Profile Updated Successfully");
-
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-
-    toastTimerRef.current = setTimeout(() => {
-      setToast("");
-    }, 2000);
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setIsDirty(true);
-    setForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handlePrivacyChange = (name) => {
-    setIsDirty(true);
-    setForm((prev) => ({
-      ...prev,
-      privacy: {
-        ...prev.privacy,
-        [name]: !prev.privacy[name],
-      },
-    }));
-  };
-
-  const readFileForCrop = (file) => {
-    if (!file || !file.type.startsWith("image/")) return;
-
-    const reader = new FileReader();
-
-    reader.onloadend = () => {
-      setCropImage(reader.result);
-      setShowWebcam(false);
-    };
-
-    reader.readAsDataURL(file);
-  };
-
-  const handleImageUpload = (e) => {
-    const file = e.target.files?.[0];
-
-    if (!file) return;
-
-    readFileForCrop(file);
-    e.target.value = "";
-  };
-
-  const onDrop = useCallback((acceptedFiles) => {
-    readFileForCrop(acceptedFiles?.[0]);
-  }, []);
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: {
-      "image/*": [".jpg", ".jpeg", ".png", ".webp"],
-    },
-    multiple: false,
-    noClick: true,
-  });
-
-  const handleCropSave = (croppedImage) => {
-    setImage(croppedImage);
-    setForm((prev) => ({
-      ...prev,
-      image: croppedImage,
-    }));
-
-    setCropImage("");
-    setShowWebcam(false);
-    setShowPopup(false);
-  };
-
-  const handleCapture = (capturedImage) => {
-    setCropImage(capturedImage);
-    setShowWebcam(false);
-  };
-
-  const removePhoto = () => {
-    setImage("");
-    setForm((prev) => ({
-      ...prev,
-      image: "",
-    }));
-    setCropImage("");
-    setShowWebcam(false);
-  };
-
-  const saveProfileData = () => {
-    const updatedUser = normalizeProfile({
-      ...form,
-      image: image || "",
-    });
-
-    setForm(updatedUser);
-    setIsDirty(false);
-    updateUser(updatedUser);
-    saveStoredProfile(updatedUser, user?.uid || "default");
-    showSuccessToast();
-
-    return updatedUser;
-  };
-
-  const saveProfile = (e) => {
-    e.preventDefault();
-    saveProfileData();
-  };
-
-  const savePopupPhoto = () => {
-    saveProfileData();
-    setShowPopup(false);
-    setShowWebcam(false);
-    setCropImage("");
-  };
-
-  const closePopup = () => {
-    setShowPopup(false);
-    setShowWebcam(false);
-    setCropImage("");
-  };
-
   return (
-    <div className="profile-page">
-      {toast && (
-        <div className="profile-toast" role="status">
-          {toast}
-        </div>
-      )}
-
-      <div className="profile-card">
-        <div className="profile-header">
-          <div>
-            <p className="profile-eyebrow">Account settings</p>
-            <h1>My Profile</h1>
-            <p className="profile-subtitle">
-              Your professional identity, saved once and reused across the platform.
-            </p>
+    <main className="about-page">
+      <section className="about-hero">
+        <div className="about-hero-copy">
+          <span className="about-eyebrow">About Smart Project Hub</span>
+          <h1>Smart tools, learning resources and digital services designed for today’s student community.</h1>
+          <p>
+            We bring practical projects, study materials and service-ready solutions into one polished space so learners, creators and small teams can move forward with confidence.
+          </p>
+          <div className="hero-actions">
+            <a className="button button-primary" href="/orders">
+              Explore Projects
+            </a>
+            <a className="button button-secondary" href="/business">
+              Discover Business Services
+            </a>
           </div>
-
-          <button
-            type="button"
-            className="header-img"
-            onClick={() => setShowPopup(true)}
-            aria-label="Edit profile photo"
-          >
-            <img src={displayImage} alt="Profile" />
-            <span className="camera-badge">
-              <Camera size={18} />
-            </span>
-          </button>
         </div>
-
-        <div className="profile-overview-grid">
-          <div className="overview-card highlight-card">
-            <div className="overview-icon">
+        <div className="about-hero-visual">
+          <div className="hero-panel">
+            <div className="hero-badge">
               <Sparkles size={18} />
+              <span>Study smarter with fewer steps</span>
             </div>
-            <div>
-              <strong>{form.fullName || "Your name"}</strong>
-              <p>{form.profession || form.branch || "Professional profile"}</p>
+            <div className="hero-details">
+              <p>Professional project guidance, responsive learning content and support that fits your pace.</p>
             </div>
-          </div>
-
-          <div className="overview-card">
-            <strong>{form.location || "Location not set"}</strong>
-            <p>Current location</p>
-          </div>
-
-          <div className="overview-card">
-            <strong>{form.privacy?.profileVisible ? "Visible" : "Private"}</strong>
-            <p>Profile visibility</p>
           </div>
         </div>
+      </section>
 
-        <form className="profile-form" onSubmit={saveProfile}>
-          <input
-            name="fullName"
-            placeholder="Full Name"
-            value={form.fullName || ""}
-            onChange={handleChange}
-          />
+      <section className="about-section">
+        <div className="section-title">
+          <p className="section-eyebrow">Who We Are</p>
+          <h2>One platform for learning, building and launching digital work.</h2>
+        </div>
+        <p className="section-text">
+          Smart Project Hub was created to support students, developers, freelancers and businesses with carefully selected learning resources, practical projects, AI-powered tools and digital services that are easy to use and built for real results.
+        </p>
+      </section>
 
-          <input
-            name="email"
-            placeholder="Email"
-            value={form.email || ""}
-            onChange={handleChange}
-          />
+      <section className="about-grid about-mission-vision">
+        <article className="glass-card">
+          <div className="card-icon soft-icon">
+            <Globe2 size={22} />
+          </div>
+          <h3>Our Mission</h3>
+          <p>
+            To make learning, project development and digital services simple, practical, affordable and accessible. Every offering is chosen to help you build faster and learn with confidence.
+          </p>
+        </article>
+        <article className="glass-card">
+          <div className="card-icon soft-icon">
+            <TrendingUp size={22} />
+          </div>
+          <h3>Our Vision</h3>
+          <p>
+            To become one of the most trusted platforms for education, innovation and digital solutions, helping students and small teams create work that feels professional and stands out.
+          </p>
+        </article>
+      </section>
 
-          <input
-            name="phone"
-            placeholder="Phone Number"
-            value={form.phone || ""}
-            onChange={handleChange}
-          />
-
-          <input
-            name="college"
-            placeholder="College Name"
-            value={form.college || ""}
-            onChange={handleChange}
-          />
-
-          <input
-            name="branch"
-            placeholder="Branch"
-            value={form.branch || ""}
-            onChange={handleChange}
-          />
-
-          <input
-            name="profession"
-            placeholder="Profession"
-            value={form.profession || ""}
-            onChange={handleChange}
-          />
-
-          <input
-            name="location"
-            placeholder="Location"
-            value={form.location || ""}
-            onChange={handleChange}
-          />
-
-          <textarea
-            name="bio"
-            placeholder="Short bio"
-            value={form.bio || ""}
-            onChange={handleChange}
-          />
-
-          <div className="privacy-card">
-            <div className="privacy-header">
-              <ShieldCheck size={18} />
-              <h3>Privacy & visibility</h3>
+      <section className="about-section">
+        <div className="section-title">
+          <p className="section-eyebrow">What We Offer</p>
+          <h2>Practical services and resources for every step of the journey.</h2>
+        </div>
+        <div className="offerings-grid">
+          <article className="feature-card">
+            <div className="feature-icon">
+              <BookOpen size={24} />
             </div>
+            <h4>Academic Projects</h4>
+            <p>Project templates and real examples built to help you complete assignments with clarity and structure.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <FileText size={24} />
+            </div>
+            <h4>Study Materials</h4>
+            <p>Focused guides and reference notes designed for quick review and deeper understanding.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <ClipboardCheck size={24} />
+            </div>
+            <h4>Handwritten Notes</h4>
+            <p>Clearly organized notes that help you retain key concepts and revise with confidence.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <FileText size={24} />
+            </div>
+            <h4>Previous Year Question Papers</h4>
+            <p>Past papers with practical formatting to help you prepare for real exam patterns.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <Cpu size={24} />
+            </div>
+            <h4>AI Assistant</h4>
+            <p>Smart support for research, code ideas and study questions so you can move through tasks efficiently.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <Monitor size={24} />
+            </div>
+            <h4>Business Solutions</h4>
+            <p>Digital packages for startups and small teams that need a professional presence without complexity.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <Code size={24} />
+            </div>
+            <h4>Website Development</h4>
+            <p>Modern landing pages, portfolio sites and business websites built to look sharp and run smoothly.</p>
+          </article>
+          <article className="feature-card">
+            <div className="feature-icon">
+              <Layers size={24} />
+            </div>
+            <h4>Portfolio & Resume Services</h4>
+            <p>Professional portfolio and resume support to help you present your experience clearly and confidently.</p>
+          </article>
+        </div>
+      </section>
 
-            {[
-              { key: "profileVisible", label: "Show profile publicly" },
-              { key: "showEmail", label: "Show email on profile" },
-              { key: "showPhone", label: "Show phone on profile" },
-              { key: "allowMessages", label: "Allow direct messages" },
-            ].map((option) => (
-              <label className="privacy-option" key={option.key}>
-                <span>{option.label}</span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(form.privacy?.[option.key])}
-                  onChange={() => handlePrivacyChange(option.key)}
-                />
-              </label>
-            ))}
-          </div>
+      <section className="about-section">
+        <div className="section-title">
+          <p className="section-eyebrow">Why Choose Smart Project Hub</p>
+          <h2>Built around reliability, clarity and fast results.</h2>
+        </div>
+        <div className="trust-grid">
+          {[
+            { icon: CheckCircle2, title: "High Quality Resources", text: "Every resource is selected for accuracy and real classroom or client use." },
+            { icon: BookOpen, title: "Practical Learning", text: "The focus is on skills you can apply immediately, not just theory." },
+            { icon: Users, title: "Beginner Friendly", text: "Guides and tools are written to help anyone start with confidence." },
+            { icon: Zap, title: "Regular Updates", text: "Content is refreshed often so materials stay current and reliable." },
+            { icon: Monitor, title: "Fast Performance", text: "Lightweight pages and assets load quickly on any device." },
+            { icon: Globe2, title: "Responsive Design", text: "Everything is optimized for mobile, tablet and desktop use." },
+            { icon: ShieldCheck, title: "Secure Experience", text: "We use trusted workflows to protect your access and study work." },
+            { icon: LifeBuoy, title: "Professional Support", text: "Clear guidance and help when you need it most." },
+          ].map((item) => (
+            <article className="trust-card" key={item.title}>
+              <div className="trust-icon"><item.icon size={20} /></div>
+              <h4>{item.title}</h4>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-          <div className="profile-actions">
-            {isDirty ? (
-              <button type="submit" className="primary-btn profile-save-btn">
-                <Save size={18} />
-                Save Profile
-              </button>
-            ) : (
-              <button type="button" className="primary-btn profile-save-btn" onClick={() => setIsDirty(true)}>
-                <Save size={18} />
-                Edit Profile
-              </button>
-            )}
-          </div>
-        </form>
-      </div>
+      <section className="about-section">
+        <div className="section-title">
+          <p className="section-eyebrow">Who We Help</p>
+          <h2>Solutions for students, freelancers and growing teams.</h2>
+        </div>
+        <div className="audience-grid">
+          {[
+            { title: "Students", text: "Clear study resources and project examples that make academic work easier to manage." },
+            { title: "Developers", text: "Ready-to-use project templates and tools that speed up learning and real work." },
+            { title: "Freelancers", text: "Professional digital services and portfolio support to win more clients." },
+            { title: "Startups", text: "Affordable website and service packages that help new teams launch fast." },
+            { title: "Small Businesses", text: "Practical digital support for branding, websites and online visibility." },
+            { title: "Professionals", text: "A polished platform for building better presentations, resumes and project deliverables." },
+          ].map((item) => (
+            <article className="audience-card" key={item.title}>
+              <h4>{item.title}</h4>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-      {showPopup && (
-        <div className="popup-overlay" role="dialog" aria-modal="true">
-          <div className="popup">
-            <button
-              type="button"
-              className="close-btn"
-              onClick={closePopup}
-              aria-label="Close popup"
-            >
-              <X size={22} />
-            </button>
+      <section className="about-highlights">
+        <div className="section-title">
+          <p className="section-eyebrow">Platform Highlights</p>
+          <h2>Real numbers that show a practical platform.</h2>
+        </div>
+        <div className="stats-grid">
+          {[
+            { value: "100+", label: "Projects" },
+            { value: "500+", label: "Study Resources" },
+            { value: "Multiple", label: "Categories" },
+            { value: "Regular", label: "Updates" },
+            { value: "Fast", label: "Access" },
+            { value: "Growing", label: "Community" },
+          ].map((item) => (
+            <article className="stat-block" key={item.label}>
+              <strong>{item.value}</strong>
+              <p>{item.label}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-            {!cropImage && !showWebcam && (
-              <div className="popup-content">
-                <div className="popup-heading">
-                  <h3>Edit Profile Photo</h3>
-                </div>
-
-                <div className="popup-preview-wrap">
-                  <img src={displayImage} alt="Profile" className="popup-image" />
-                  <button
-                    type="button"
-                    className="preview-camera"
-                    onClick={() => fileInputRef.current?.click()}
-                    aria-label="Upload profile photo"
-                  >
-                    <Camera size={20} />
-                  </button>
-                </div>
-
-                <div
-                  {...getRootProps({
-                    className: isDragActive
-                      ? "dropzone upload-active"
-                      : "dropzone",
-                  })}
-                >
-                  <input {...getInputProps()} />
-                  <UploadCloud size={36} />
-                  <h4>{isDragActive ? "Drop image here" : "Drag & Drop"}</h4>
-                  <p>Upload JPG, PNG, JPEG, or WEBP image</p>
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  className="hidden-file-input"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                />
-
-                <div className="popup-main-actions">
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <ImagePlus size={18} />
-                    Upload Image
-                  </button>
-
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() => setShowWebcam(true)}
-                  >
-                    <MonitorUp size={18} />
-                    Capture from Webcam
-                  </button>
-
-                  <button type="button" className="danger-btn" onClick={removePhoto}>
-                    <Trash2 size={18} />
-                    Remove Photo
-                  </button>
-                </div>
-
-                <div className="popup-footer">
-                  <button type="button" className="ghost-btn" onClick={closePopup}>
-                    Cancel
-                  </button>
-
-                  <button type="button" className="primary-btn" onClick={savePopupPhoto}>
-                    <Save size={18} />
-                    Save
-                  </button>
-                </div>
+      <section className="about-section">
+        <div className="section-title">
+          <p className="section-eyebrow">Technologies We Use</p>
+          <h2>A modern stack for better projects and reliable delivery.</h2>
+        </div>
+        <div className="tech-grid">
+          {[
+            "React",
+            "JavaScript",
+            "HTML5",
+            "CSS3",
+            "Firebase",
+            "GitHub",
+            "Netlify",
+            "Modern Web Technologies",
+          ].map((name) => (
+            <div className="tech-item" key={name}>
+              <div className="tech-icon">
+                {name === "React" && <Code size={18} />}
+                {name === "JavaScript" && <Zap size={18} />}
+                {name === "HTML5" && <FileText size={18} />}
+                {name === "CSS3" && <Monitor size={18} />}
+                {name === "Firebase" && <Cpu size={18} />}
+                {name === "GitHub" && <Globe2 size={18} />}
+                {name === "Netlify" && <Layers size={18} />}
+                {name === "Modern Web Technologies" && <Award size={18} />}
               </div>
-            )}
-
-            {showWebcam && !cropImage && (
-              <WebcamCapture
-                onCapture={handleCapture}
-                onCancel={() => setShowWebcam(false)}
-              />
-            )}
-
-            {cropImage && (
-              <ImageCropper
-                image={cropImage}
-                onSave={handleCropSave}
-                onCancel={() => setCropImage("")}
-              />
-            )}
-          </div>
+              <span>{name}</span>
+            </div>
+          ))}
         </div>
-      )}
+      </section>
 
-      <div className="stats">
-        <div className="stat-card">
-          <h2>12</h2>
-          <p>Total Orders</p>
+      <section className="about-section">
+        <div className="section-title">
+          <p className="section-eyebrow">Our Values</p>
+          <h2>Principles that guide every resource and service.</h2>
         </div>
+        <div className="values-grid">
+          {[
+            { title: "Quality", text: "Every item is selected for usefulness, clarity and performance." },
+            { title: "Innovation", text: "We focus on modern approaches that help you move faster and learn smarter." },
+            { title: "Trust", text: "Our platform is built around clear expectations and dependable delivery." },
+            { title: "Transparency", text: "Pricing and service details are simple, direct and easy to understand." },
+            { title: "Continuous Learning", text: "We keep adding new content so the platform grows with your needs." },
+            { title: "Customer Satisfaction", text: "Support and resources are designed to help you complete work with confidence." },
+          ].map((item) => (
+            <article className="value-card" key={item.title}>
+              <div className="value-pill">{item.title}</div>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-        <div className="stat-card">
-          <h2>5</h2>
-          <p>Wishlist</p>
+      <section className="about-section about-faq">
+        <div className="section-title">
+          <p className="section-eyebrow">Frequently Asked Questions</p>
+          <h2>Answers to the most common questions.</h2>
         </div>
+        <div className="faq-grid">
+          {[
+            {
+              question: "Can I use these resources for college projects?",
+              answer: "Yes. The resources are designed to support academic work, with clear structure and practical examples that can be adapted to your assignments.",
+            },
+            {
+              question: "Do you provide help for website development?",
+              answer: "We offer website development services and project templates that support responsive design, modern layouts and fast delivery.",
+            },
+            {
+              question: "What makes Smart Project Hub different?",
+              answer: "Our focus is on practical outcomes: resources that are easy to follow, tools that support real work, and services that help you launch with confidence.",
+            },
+            {
+              question: "Are the notes and papers updated regularly?",
+              answer: "Yes. We refresh study materials and question papers so they remain relevant to current coursework and exam patterns.",
+            },
+            {
+              question: "Is the platform beginner friendly?",
+              answer: "Absolutely. The content is written to be accessible while still supporting deeper learning and professional output.",
+            },
+            {
+              question: "How can I get support if I need help?",
+              answer: "You can reach out through the website and we will assist with guidance, resource suggestions and service options when needed.",
+            },
+          ].map((item) => (
+            <details className="faq-item" key={item.question}>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
-        <div className="stat-card">
-          <h2>8</h2>
-          <p>Reviews</p>
+      <section className="about-cta">
+        <div>
+          <p className="about-eyebrow">Ready to get started?</p>
+          <h2>Explore projects, learning resources and digital services in one place.</h2>
+          <p>Smart Project Hub brings the tools and guidance you need to complete your next project with clarity and speed.</p>
         </div>
-
-        <div className="stat-card">
-          <h2>2</h2>
-          <p>Support Tickets</p>
+        <div className="cta-actions">
+          <a className="button button-primary" href="/orders">
+            Browse Projects
+            <ArrowRight size={16} />
+          </a>
+          <a className="button button-secondary" href="/business">
+            View Solutions
+          </a>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
 

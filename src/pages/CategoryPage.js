@@ -29,21 +29,31 @@ function CategoryPage() {
         >
           <h1>{normalizedCategory} Projects</h1>
 
-          <Link
-            to={`/study-material/${encodeURIComponent(
-              normalizedCategory
-            )}`}
-            className="hero-cta"
+          <div
+            style={{
+              display: "flex",
+              gap: "12px",
+              flexWrap: "wrap",
+            }}
           >
-            Study Material
-          </Link>
+            <Link
+              to={`/study-material/${encodeURIComponent(
+                normalizedCategory
+              )}`}
+              className="hero-cta"
+            >
+              Study Material
+            </Link>
 
-          <Link
-            to={`/request-quote?category=${encodeURIComponent(normalizedCategory)}`}
-            className="hero-cta secondary"
-          >
-            Custom Project Request
-          </Link>
+            <Link
+              to={`/request-quote?category=${encodeURIComponent(
+                normalizedCategory
+              )}`}
+              className="hero-action-btn"
+            >
+              Request Quote
+            </Link>
+          </div>
         </div>
 
         <p>
@@ -51,14 +61,14 @@ function CategoryPage() {
           {normalizedCategory} students.
         </p>
 
-        <Link to="/" className="hero-cta secondary">
-          Back to Home
+        <Link to="/" className="hero-action-btn">
+          Home
         </Link>
       </section>
 
       <section className="featured">
         <div className="section-heading">
-          <span className="section-kicker">Filtered products</span>
+          <span className="section-kicker">Filtered Products</span>
           <h2>{categoryProducts.length} Products Found</h2>
         </div>
 

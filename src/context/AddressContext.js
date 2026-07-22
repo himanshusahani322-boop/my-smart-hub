@@ -1,16 +1,25 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { AuthContext } from "./AuthContext";
+import { getUserStorageKey } from "../utils/storageKey";
 
 export const AddressContext = createContext();
 
 export const AddressProvider = ({ children }) => {
+  const { currentUser } = useContext(AuthContext);
+  const storageKey = getUserStorageKey(currentUser?.uid, "addresses");
   const [addresses, setAddresses] = useState(() => {
-    const saved = localStorage.getItem("addresses");
+    const saved = localStorage.getItem(storageKey);
     return saved ? JSON.parse(saved) : [];
   });
 
   useEffect(() => {
-    localStorage.setItem("addresses", JSON.stringify(addresses));
-  }, [addresses]);
+    const saved = localStorage.getItem(storageKey);
+    setAddresses(saved ? JSON.parse(saved) : []);
+  }, [storageKey]);
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(addresses));
+  }, [addresses, storageKey]);
 
   const addAddress = (address) => {
     const newAddress = {

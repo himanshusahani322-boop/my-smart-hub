@@ -58,26 +58,32 @@ function Signup() {
   };
 
   return (
-    <main className="auth-shell">
-      <section className="auth-card">
-        <div className="auth-ambient" />
-        <div className="auth-content">
-          <div className="auth-brand">
-            <Sparkles size={20} />
+    <main className="auth-shell auth-shell--centered">
+      <section className="auth-card auth-card--small">
+        <div className="auth-ambient auth-ambient--soft" />
+        <div className="auth-content auth-content--compact">
+          <div className="auth-brand auth-brand--soft">
+            <Sparkles size={18} />
             <span>Smart Hub Auth</span>
           </div>
           <h1>Create your account</h1>
-          <p>Join the futuristic project marketplace and unlock your professional profile.</p>
-          <form onSubmit={handleSignup} className="auth-form">
-            <input type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
-            <input type="tel" placeholder="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <input type="number" placeholder="Age" value={age} onChange={(e) => setAge(e.target.value)} />
-            <input type="text" placeholder="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
-            <input type="email" placeholder="Enter Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <input type="password" placeholder="Create Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            <button type="submit" disabled={loading}>{loading ? "Creating account..." : "Create Account"}</button>
+          <p className="auth-subtitle">Join the futuristic project marketplace and unlock your professional profile.</p>
+          <form onSubmit={handleSignup} className="auth-form auth-form--stacked">
+            <label htmlFor="signup-name" className="auth-label">Full Name</label>
+            <input id="signup-name" type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <label htmlFor="signup-phone" className="auth-label">Phone Number</label>
+            <input id="signup-phone" type="tel" placeholder="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <label htmlFor="signup-age" className="auth-label">Age</label>
+            <input id="signup-age" type="number" placeholder="Age" value={age} onChange={(e) => setAge(e.target.value)} />
+            <label htmlFor="signup-location" className="auth-label">Location</label>
+            <input id="signup-location" type="text" placeholder="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
+            <label htmlFor="signup-email" className="auth-label">Email</label>
+            <input id="signup-email" type="email" placeholder="Enter Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <label htmlFor="signup-password" className="auth-label">Password</label>
+            <input id="signup-password" type="password" placeholder="Create Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <button type="submit" disabled={loading} className="auth-button auth-button--primary">{loading ? "Creating account..." : "Create Account"}</button>
           </form>
-          <p className="auth-footer-link">
+          <p className="auth-footer-link auth-footer-link--small">
             Already have an account? <Link to="/login">Login</Link>
           </p>
         </div>

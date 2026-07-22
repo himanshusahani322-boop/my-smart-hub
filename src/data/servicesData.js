@@ -33,17 +33,6 @@ process:[
 "Deployment"
 ],
 
-pricing:[
-"Basic Website ₹10,000+",
-"Business Website ₹25,000+",
-"E-commerce Website ₹50,000+"
-],
-
-projects:[
-"Portfolio Website",
-"Business Website",
-"E-commerce Platform"
-]
 },
 
 
@@ -77,11 +66,6 @@ process:[
 "Development",
 "Testing",
 "Publishing"
-],
-
-pricing:[
-"Basic App ₹20,000+",
-"Business App ₹50,000+"
 ],
 
 projects:[

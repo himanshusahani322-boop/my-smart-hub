@@ -8,6 +8,179 @@
   margin-bottom: 30px;
 }
 
+.track-panel {
+  background: white;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  margin-bottom: 28px;
+}
+
+.track-panel h2 {
+  margin-bottom: 12px;
+}
+
+.track-form {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.track-form input {
+  flex: 1;
+  min-width: 220px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.track-form button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  cursor: pointer;
+}
+
+.track-message {
+  color: #b91c1c;
+  margin-top: 12px;
+}
+
+.track-result {
+  background: #eff6ff;
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 18px;
+}
+
+.orders-top {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.orders-address-panel {
+  background: white;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+}
+
+.orders-address-panel h2 {
+  margin-bottom: 18px;
+}
+
+.form-message {
+  margin-bottom: 16px;
+  color: #047857;
+  font-weight: 600;
+}
+
+.address-form {
+  display: grid;
+  gap: 12px;
+}
+
+.address-form input,
+.address-form textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+}
+
+.address-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.address-form button {
+  width: fit-content;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.address-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cancel-edit {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.address-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.address-actions button {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  color: white;
+  background: #2563eb;
+}
+
+.address-actions button:hover {
+  opacity: 0.95;
+}
+
+.address-actions button.delete-btn {
+  background: #dc2626;
+}
+
+.saved-addresses {
+  margin-top: 24px;
+}
+
+.saved-addresses h3 {
+  margin-bottom: 14px;
+}
+
+.saved-address-card {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.saved-address-card p {
+  margin: 4px 0;
+}
+
+.default-badge {
+  display: inline-flex;
+  background: #22c55e;
+  color: white;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+}
+
 .empty-orders {
   text-align: center;
   padding: 60px;
@@ -38,6 +211,63 @@
   display: flex;
   justify-content: space-between;
   margin: 10px 0;
+}
+
+.order-details-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 20px;
+}
+
+.address-block,
+.order-checklist {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.address-block h4,
+.order-checklist h4 {
+  margin-bottom: 14px;
+}
+
+.order-checklist ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.order-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #334155;
+}
+
+.order-checklist li.done {
+  color: #0f766e;
+}
+
+.order-checklist li.pending {
+  color: #64748b;
+}
+
+.checkmark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.order-checklist li.done .checkmark {
+  background: #16a34a;
+  color: white;
 }
 
 .order-card hr {

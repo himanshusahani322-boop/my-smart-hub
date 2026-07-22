@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./StudyMaterial.css";
 
@@ -11,7 +11,6 @@ const defaultNotes = Array.from({ length: 30 }, (_, index) => ({
 
 export default function NotesPage() {
   const { branch } = useParams();
-  const [selectedNote, setSelectedNote] = useState(defaultNotes[0]);
 
   const notes = useMemo(() => {
     return defaultNotes.map((note, index) => ({
@@ -20,8 +19,6 @@ export default function NotesPage() {
       topic: note.topic,
     }));
   }, [branch]);
-
-  const previewUrl = selectedNote?.pdfUrl || notes[0]?.pdfUrl;
 
   return (
     <div className="study-page">
@@ -36,25 +33,16 @@ export default function NotesPage() {
 
       <div className="notes-grid">
         {notes.map((note) => (
-          <button
-            type="button"
+          <Link
             key={note.id}
-            className={`note-card ${selectedNote?.id === note.id ? "active" : ""}`}
-            onClick={() => setSelectedNote(note)}
+            to={`/study-material/${branch}/notes/${note.id}`}
+            className="note-card"
           >
             <span className="note-icon">📘</span>
             <strong>{note.title}</strong>
             <span>{note.topic}</span>
-          </button>
+          </Link>
         ))}
-      </div>
-
-      <div className="pdf-preview">
-        <div className="pdf-header">
-          <strong>{selectedNote ? selectedNote.title : "PDF Preview"}</strong>
-          <span>In-browser viewer</span>
-        </div>
-        {previewUrl ? <iframe title="note-preview" src={previewUrl} /> : <p className="empty-state">Select a note to view its PDF.</p>}
       </div>
     </div>
   );

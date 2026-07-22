@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { CartContext } from "../context/CartContext";
 import { WishlistContext } from "../context/WishlistContext";
 import { ReviewContext } from "../context/ReviewContext";
+import { AuthContext } from "../context/AuthContext";
 import "./ProjectCard.css";
 
 function ProjectCard({ project }) {
@@ -11,13 +12,34 @@ function ProjectCard({ project }) {
   const { toggleWishlist, isInWishlist } = useContext(WishlistContext);
   const { getReviewsByProduct, getAverageRating } = useContext(ReviewContext);
 
+  const { currentUser } = useContext(AuthContext);
   const wished = isInWishlist(project.id);
   const reviews = getReviewsByProduct(project.id);
   const averageRating = getAverageRating(project.id, project.rating);
 
   const handleBuyNow = () => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: window.location.pathname } });
+      return;
+    }
     setCart([{ ...project, quantity: 1 }]);
     navigate("/checkout");
+  };
+
+  const handleAddToCart = () => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: window.location.pathname } });
+      return;
+    }
+    addToCart(project);
+  };
+
+  const handleWishlistToggle = () => {
+    if (!currentUser) {
+      navigate("/login", { state: { from: window.location.pathname } });
+      return;
+    }
+    toggleWishlist(project);
   };
 
   return (
@@ -27,7 +49,7 @@ function ProjectCard({ project }) {
         <button
           type="button"
           className={`wish-heart ${wished ? "active" : ""}`}
-          onClick={() => toggleWishlist(project)}
+          onClick={handleWishlistToggle}
           aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
         >
           {wished ? "♥" : "♡"}
@@ -51,7 +73,7 @@ function ProjectCard({ project }) {
         </div>
 
         <div className="buttons">
-          <button type="button" className="cart" onClick={() => addToCart(project)}>
+          <button type="button" className="cart" onClick={handleAddToCart}>
             Add to Cart
           </button>
 

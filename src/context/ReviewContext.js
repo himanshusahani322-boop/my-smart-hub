@@ -1,16 +1,25 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { AuthContext } from "./AuthContext";
+import { getUserStorageKey } from "../utils/storageKey";
 
 export const ReviewContext = createContext();
 
 export const ReviewProvider = ({ children }) => {
+  const { currentUser } = useContext(AuthContext);
+  const storageKey = getUserStorageKey(currentUser?.uid, "reviews");
   const [reviews, setReviews] = useState(() => {
-    const saved = localStorage.getItem("reviews");
+    const saved = localStorage.getItem(storageKey);
     return saved ? JSON.parse(saved) : [];
   });
 
   useEffect(() => {
-    localStorage.setItem("reviews", JSON.stringify(reviews));
-  }, [reviews]);
+    const saved = localStorage.getItem(storageKey);
+    setReviews(saved ? JSON.parse(saved) : []);
+  }, [storageKey]);
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(reviews));
+  }, [reviews, storageKey]);
 
   const addReview = (review) => {
     setReviews([

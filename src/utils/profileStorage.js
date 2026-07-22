@@ -1,4 +1,4 @@
-const PROFILE_KEY = "userProfile";
+import { getUserStorageKey } from "./storageKey";
 
 export const emptyProfile = {
   name: "",
@@ -15,22 +15,18 @@ export const normalizeProfile = (profile = {}) => {
   };
 };
 
-export const saveProfile = (profile) => {
-  localStorage.setItem(
-    PROFILE_KEY,
-    JSON.stringify(normalizeProfile(profile))
-  );
+const getProfileStorageKey = (uid) => getUserStorageKey(uid, "profile");
+
+export const saveProfile = (profile, uid) => {
+  const storageKey = getProfileStorageKey(uid);
+  localStorage.setItem(storageKey, JSON.stringify(normalizeProfile(profile)));
 };
 
-export const saveStoredProfile = (profile) => {
-  localStorage.setItem(
-    PROFILE_KEY,
-    JSON.stringify(normalizeProfile(profile))
-  );
-};
+export const saveStoredProfile = saveProfile;
 
-export const getProfile = () => {
-  const data = localStorage.getItem(PROFILE_KEY);
+export const getProfile = (uid) => {
+  const storageKey = getProfileStorageKey(uid);
+  const data = localStorage.getItem(storageKey);
 
   if (!data) {
     return emptyProfile;
@@ -39,6 +35,7 @@ export const getProfile = () => {
   return normalizeProfile(JSON.parse(data));
 };
 
-export const removeProfile = () => {
-  localStorage.removeItem(PROFILE_KEY);
+export const removeProfile = (uid) => {
+  const storageKey = getProfileStorageKey(uid);
+  localStorage.removeItem(storageKey);
 };

@@ -1,4 +1,4 @@
-const SOCIAL_STORE_KEY = "smart_hub_social_store";
+const DEFAULT_SOCIAL_STORE_KEY = "smart_hub_social_store";
 
 export const defaultSocialProfile = {
   id: "self",
@@ -75,7 +75,7 @@ export function normalizeSocialProfile(profile = {}) {
   return base;
 }
 
-export function loadSocialStore() {
+export function loadSocialStore(key = DEFAULT_SOCIAL_STORE_KEY) {
   if (typeof window === "undefined") {
     return {
       profile: normalizeSocialProfile(),
@@ -90,7 +90,7 @@ export function loadSocialStore() {
   }
 
   try {
-    const raw = window.localStorage.getItem(SOCIAL_STORE_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return {
         profile: normalizeSocialProfile(),
@@ -130,7 +130,7 @@ export function loadSocialStore() {
   }
 }
 
-export function saveSocialStore(data = {}) {
+export function saveSocialStore(key = DEFAULT_SOCIAL_STORE_KEY, data = {}) {
   if (typeof window === "undefined") {
     return data;
   }
@@ -146,12 +146,12 @@ export function saveSocialStore(data = {}) {
     theme: data.theme || "light",
   };
 
-  window.localStorage.setItem(SOCIAL_STORE_KEY, JSON.stringify(payload));
+  window.localStorage.setItem(key, JSON.stringify(payload));
   return payload;
 }
 
-export function clearSocialStore() {
+export function clearSocialStore(key = DEFAULT_SOCIAL_STORE_KEY) {
   if (typeof window !== "undefined") {
-    window.localStorage.removeItem(SOCIAL_STORE_KEY);
+    window.localStorage.removeItem(key);
   }
 }
