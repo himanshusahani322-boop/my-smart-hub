@@ -5,28 +5,19 @@ import { getStorage, ref as storageReference, uploadBytesResumable, getDownloadU
 import {
   Bell,
   Bookmark,
-  Camera,
   CheckCircle2,
-  ChevronDown,
-  Clock3,
   FileText,
   ImagePlus,
-  Lock,
-  MapPin,
-  MessageCircle,
   MoreHorizontal,
   Paperclip,
   Search,
   Send,
   Smile,
   Star,
-  Trash2,
-  Upload,
   Video,
   Mic,
   Plus,
   Users,
-  Heart,
 } from "lucide-react";
 import "./ChatHub.css";
 import { getSocialSocket } from "./socialSocket";
@@ -275,7 +266,6 @@ function ChatHub({ currentUser, profile }) {
   });
   const [activeChatId, setActiveChatId] = useState(conversations[0]?.id || "chat-1");
   const [chatSearch, setChatSearch] = useState("");
-  const [userSearch, setUserSearch] = useState("");
   const [messageSearch, setMessageSearch] = useState("");
   const [replyTarget, setReplyTarget] = useState(null);
   const [editMessageId, setEditMessageId] = useState(null);
@@ -409,14 +399,6 @@ function ChatHub({ currentUser, profile }) {
         return b.updatedAt - a.updatedAt;
       });
   }, [chatSearch, conversations]);
-
-  const filteredUsers = useMemo(() => {
-    const queryText = userSearch.trim().toLowerCase();
-    if (!queryText) return defaultUsers;
-    return defaultUsers.filter((user) =>
-      [user.name, user.username, user.title].some((value) => value?.toLowerCase().includes(queryText))
-    );
-  }, [userSearch]);
 
   const messageResults = useMemo(() => {
     const queryText = messageSearch.trim().toLowerCase();
