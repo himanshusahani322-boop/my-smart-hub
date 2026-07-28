@@ -135,7 +135,6 @@ function SocialTopbar({ query, setQuery, unread }) { return <header className="s
 function StoriesRow({ profile, onOpen, onCreate }) { return <section className="stories-shell"><div className="section-heading"><h2>Stories</h2><button onClick={() => onOpen(stories[1])}>Watch all <ChevronRight size={16} /></button></div><div className="stories-row">{stories.map((story) => <button className="story" key={story.id} onClick={() => story.mine ? onCreate() : onOpen(story)}><span className={`story-ring ${story.mine ? "mine" : ""}`}><Avatar person={story.mine ? profile : story} />{story.mine && <b><Plus size={12} /></b>}</span><small>{story.mine ? "Your story" : story.name}</small></button>)}</div></section>; }
 function FeedIntro({ profile, onCreate }) { return <article className="quick-post"><Avatar person={profile} /><button onClick={onCreate}>What’s on your mind, {profile.name.split(" ")[0]}?</button><span><Image size={17} /> Photo</span><span><Video size={17} /> Video</span></article>; }
 function Avatar({ person }) {
-  const name = person?.name || "You";
   const imageUrl =
     person?.photoUrl && (person.photoUrl.startsWith("http") || person.photoUrl.startsWith("data:image"))
       ? person.photoUrl

@@ -13,7 +13,6 @@
   Monitor,
   ShieldCheck,
   Sparkles,
-  Star,
   TrendingUp,
   Users,
   Zap,
