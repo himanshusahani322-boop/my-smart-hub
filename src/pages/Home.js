@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
-import { Paintbrush, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import "./Home.css";
 import ProjectCard from "../components/ProjectCard";
 import projects from "../data/projects";

@@ -268,7 +268,6 @@ function ChatHub({ currentUser, profile }) {
   const [chatSearch, setChatSearch] = useState("");
   const [messageSearch, setMessageSearch] = useState("");
   const [replyTarget, setReplyTarget] = useState(null);
-  const [editMessageId, setEditMessageId] = useState(null);
   const [messageDraft, setMessageDraft] = useState("");
   const [draftAttachments, setDraftAttachments] = useState([]);
   const [recordingState, setRecordingState] = useState("idle");
@@ -282,10 +281,7 @@ function ChatHub({ currentUser, profile }) {
   const [menuMessageId, setMenuMessageId] = useState(null);
   const [renameMode, setRenameMode] = useState(false);
   const [renameValue, setRenameValue] = useState("");
-  const [searchPanel, setSearchPanel] = useState("chats");
-  const [firestoreOnline, setFirestoreOnline] = useState(false);
   const [storageOnline, setStorageOnline] = useState(false);
-  const [storageError, setStorageError] = useState(null);
   const [messageLoading, setMessageLoading] = useState(false);
   const [visibleMessages, setVisibleMessages] = useState(20);
 
@@ -339,12 +335,10 @@ function ChatHub({ currentUser, profile }) {
               });
               return merged;
             });
-            setFirestoreOnline(true);
           }
         },
         (error) => {
           console.warn("Realtime chat unavailable:", error);
-          setFirestoreOnline(false);
         }
       );
       return unsubscribe;
@@ -361,7 +355,6 @@ function ChatHub({ currentUser, profile }) {
       storageRef.current = storage;
       setStorageOnline(true);
     } catch (error) {
-      setStorageError(error);
       setStorageOnline(false);
     }
   }, []);
@@ -496,7 +489,6 @@ function ChatHub({ currentUser, profile }) {
     setMessageDraft("");
     setDraftAttachments([]);
     setReplyTarget(null);
-    setEditMessageId(null);
     setRecordedAudio(null);
     setRecordingState("idle");
     setRecordingSeconds(0);
@@ -570,47 +562,6 @@ function ChatHub({ currentUser, profile }) {
     setShowEmojiPicker(false);
   };
 
-  const handleSelectUser = (user) => {
-    const existing = conversations.find(
-      (conversation) =>
-        conversation.type === "direct" && conversation.members.some((member) => member.id === user.id)
-    );
-    if (existing) {
-      handleSelectConversation(existing.id);
-      return;
-    }
-
-    const newConversation = {
-      id: `chat-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      name: user.name,
-      type: "direct",
-      avatar: user.photoUrl,
-      online: user.online,
-      pinned: false,
-      archived: false,
-      unread: 0,
-      lastMessage: "Say hello to your new contact.",
-      lastSeen: user.lastSeen || "Active",
-      typing: false,
-      members: [defaultUsers[0], user],
-      messages: [
-        {
-          id: `msg-${Date.now()}-1`,
-          author: user.name,
-          text: "Hey! I’m here to help with the new chat experience.",
-          type: "text",
-          createdAt: Date.now() - 1000 * 60 * 7,
-          status: "seen",
-          reactions: {},
-        },
-      ],
-      updatedAt: Date.now(),
-    };
-
-    setConversations((current) => [newConversation, ...current]);
-    setActiveChatId(newConversation.id);
-  };
-
   const handleCreateGroup = () => {
     if (!groupName.trim()) return;
     const members = [createBaseUser(profile, currentUser), ...defaultUsers.filter((user) => groupMembers.includes(user.id))];
@@ -655,7 +606,6 @@ function ChatHub({ currentUser, profile }) {
       nextMessages = currentMessages.filter((message) => message.id !== messageId);
     } else if (action === "edit") {
       const message = currentMessages.find((message) => message.id === messageId);
-      setEditMessageId(messageId);
       setMessageDraft(message?.text || "");
       setMenuMessageId(null);
       return;
