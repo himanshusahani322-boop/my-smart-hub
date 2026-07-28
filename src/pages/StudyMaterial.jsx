@@ -6,7 +6,7 @@ export default function StudyMaterial() {
 
   const cards = [
     { title: "Previous Year Question Papers", path: "pyq", icon: "📄" },
-    { title: "Industry News & Reports", path: "news", icon: "📰" },
+    { title: "Result Portal", path: "result", icon: "🎓" },
     { title: "Government Vacancies", path: "vacancies", icon: "🏛️" },
     { title: "Handwritten Notes", path: "notes", icon: "📝" },
   ];

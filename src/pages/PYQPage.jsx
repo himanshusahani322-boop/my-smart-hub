@@ -1,20 +1,17 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
-import rgpvLinks from "../data/rgpvLinks";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { pyqData } from "../data/pyqData";
 import "./StudyMaterial.css";
 
 export default function PYQPage() {
   const { branch } = useParams();
-  const [step, setStep] = useState(1);
+  const navigate = useNavigate();
 
-  const links = rgpvLinks[branch.toLowerCase()]?.btech || {};
+  // Normalize branch name to match keys in pyqData (e.g., "Computer Science" -> "computer-science")
+  const normalizedBranch = branch.toLowerCase().replace(/\s+/g, '-');
+  const branchData = pyqData[normalizedBranch];
 
   const handleBack = () => {
-    if (step > 1) {
-      setStep((prev) => prev - 1);
-    } else {
-      window.history.back();
-    }
+    navigate(-1);
   };
 
   return (
@@ -23,37 +20,31 @@ export default function PYQPage() {
         ← Back
       </button>
 
-      <h1>{branch} – Previous Year Question Papers</h1>
+      <h1>{branch} – Select University for PYQs</h1>
 
-      {step === 1 && (
-        <div className="glass-card">
-          <button className="robotic-btn" onClick={() => setStep(2)}>
-            RGPV
-          </button>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="glass-card">
-          <button className="robotic-btn" onClick={() => setStep(3)}>
-            B.Tech
-          </button>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="semester-grid">
-          {Object.keys(links).map((sem) => (
-            <a
-              key={sem}
-              href={links[sem]}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="robotic-btn"
+      {branchData ? (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
+            gap: "20px",
+            marginTop: "30px",
+          }}
+        >
+          {Object.keys(branchData).map((uniKey) => (
+            <Link
+              key={uniKey}
+              to={`/study-material/${branch}/pyq/${uniKey}`}
+              className="glass-card robotic-btn"
             >
-              Semester {sem}
-            </a>
+              <div style={{ fontSize: "2rem" }}>🎓</div>
+              <h3>{branchData[uniKey].name}</h3>
+            </Link>
           ))}
+        </div>
+      ) : (
+        <div className="glass-card" style={{marginTop: '30px', padding: '40px'}}>
+           <h3>Sorry, no question papers found for this branch yet.</h3>
         </div>
       )}
     </div>

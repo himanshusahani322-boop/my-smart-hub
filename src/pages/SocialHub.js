@@ -81,6 +81,17 @@ function SocialHub() {
   };
   const isMine = (post) => post.author === profile.name || (post.id === "welcome" && profile.name === "Smart Hub");
 
+  const handleCoverImageChange = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setProfile((current) => normalizeSocialProfile({ ...current, coverImage: e.target.result }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return <main className={`vision-social ${theme === "light" ? "light" : ""}`}>
     <SocialSidebar active={pageLabels[location.pathname]} profile={profile} onCreate={() => { setEditing(null); setComposerOpen(true); }} />
     <section className="social-content">
@@ -93,8 +104,19 @@ function SocialHub() {
       {location.pathname === "/social/explore" && <Explore posts={posts} onOpen={(post) => navigate(`/social/post/${post.id}`)} />}
       {location.pathname === "/social/messages" && <section className="social-messages-page"><ChatHub currentUser={currentUser} profile={profile} /></section>}
       {location.pathname === "/social/notifications" && <Notifications notifications={notifications} onRead={() => setNotifications((items) => items.map((item) => ({ ...item, unread: false })))} />}
-      {location.pathname === "/social/profile" && <ProfilePage profile={profile} posts={posts.filter(isMine)} onEdit={() => navigate("/social/settings")} />}
-      {location.pathname === "/social/settings" && <SettingsPage profile={profile} theme={theme} setTheme={setTheme} onSave={setProfile} />}
+      {location.pathname === "/social/profile" && <ProfilePage profile={profile} posts={posts.filter(isMine)} onEdit={() => navigate("/social/settings")} onCoverImageChange={handleCoverImageChange} />}
+      {location.pathname === "/social/settings" && (
+        <SettingsPage
+          profile={profile}
+          theme={theme}
+          setTheme={setTheme}
+          onSave={(updatedProfile) => {
+            setProfile(updatedProfile);
+            navigate("/social/profile");
+            addNotice("Profile updated", "Your profile has been successfully saved.");
+          }}
+        />
+      )}
       {location.pathname === "/social/groups" && <SocialCollection title="Engineering communities" collectionName="socialGroups" categories={["EEE", "ECE", "CSE", "Mechanical", "Civil"]} profile={profile} action="Create community" />}
       {location.pathname === "/social/events" && <SocialCollection title="Events" collectionName="socialEvents" categories={["Hackathon", "Seminar", "Workshop", "College event"]} profile={profile} action="Create event" rsvp />}
       {location.pathname === "/social/marketplace" && <SocialCollection title="Marketplace" collectionName="socialMarketplace" categories={["Project", "Books", "Electronics", "Components", "Used equipment"]} profile={profile} action="List item" />}
@@ -112,7 +134,21 @@ function SocialSidebar({ active, profile, onCreate }) { const nav = [{ label: "H
 function SocialTopbar({ query, setQuery, unread }) { return <header className="social-topbar"><div className="mobile-logo">✦</div><label className="social-search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people, posts and topics" /></label><div className="topbar-actions"><Link to="/social/notifications" className="icon-button"><Bell size={20} />{unread > 0 && <em>{unread}</em>}</Link><Link to="/social/messages" className="icon-button"><MessageCircle size={20} /></Link></div></header>; }
 function StoriesRow({ profile, onOpen, onCreate }) { return <section className="stories-shell"><div className="section-heading"><h2>Stories</h2><button onClick={() => onOpen(stories[1])}>Watch all <ChevronRight size={16} /></button></div><div className="stories-row">{stories.map((story) => <button className="story" key={story.id} onClick={() => story.mine ? onCreate() : onOpen(story)}><span className={`story-ring ${story.mine ? "mine" : ""}`}><Avatar person={story.mine ? profile : story} />{story.mine && <b><Plus size={12} /></b>}</span><small>{story.mine ? "Your story" : story.name}</small></button>)}</div></section>; }
 function FeedIntro({ profile, onCreate }) { return <article className="quick-post"><Avatar person={profile} /><button onClick={onCreate}>What’s on your mind, {profile.name.split(" ")[0]}?</button><span><Image size={17} /> Photo</span><span><Video size={17} /> Video</span></article>; }
-function Avatar({ person }) { const name = person?.name || "You"; return <span className="person-avatar" style={person?.avatar || person?.photoUrl ? { backgroundImage: `url(${person.avatar || person.photoUrl})` } : {}}>{!(person?.avatar || person?.photoUrl) && name.slice(0, 2).toUpperCase()}</span>; }
+function Avatar({ person }) {
+  const name = person?.name || "You";
+  const imageUrl =
+    person?.photoUrl && (person.photoUrl.startsWith("http") || person.photoUrl.startsWith("data:image"))
+      ? person.photoUrl
+      : person?.avatar && (person.avatar.startsWith("http") || person.avatar.startsWith("data:image"))
+      ? person.avatar
+      : null;
+
+  return (
+    <span className="person-avatar" style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}}>
+      {!imageUrl && (person?.name?.slice(0, 2).toUpperCase() || "SC")}
+    </span>
+  );
+}
 function PostCard({ post, mine, onReact, onBookmark, onComment, onReply, onShare, onEdit, onDelete }) { const [menu, setMenu] = useState(false); const [comment, setComment] = useState(""); const [reply, setReply] = useState({}); const submit = (event) => { event.preventDefault(); if (comment.trim()) { onComment(comment.trim()); setComment(""); } }; return <article className="social-post"><header><button className="author-link"><Avatar person={post} /><span><b>{post.author}</b><small>{post.handle} · {post.time}</small></span></button><button className="more-button" onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>{menu && <div className="post-menu">{mine ? <><button onClick={onEdit}>Edit post</button><button className="danger" onClick={onDelete}><Trash2 size={15} /> Delete post</button></> : <button>Report post</button>}</div>}</header><p className="post-copy">{post.text}</p>{post.mediaUrl && <PostMedia post={post} />}{post.mediaType === "project" && <div className="project-chip"><LayoutGrid size={15} /> Project showcase <ChevronRight size={15} /></div>}<div className="post-stats"><span>♥ {post.likes + post.loves}</span><span>{post.comments.length} comments</span><span>{post.shares} shares</span></div><div className="post-actions"><button onClick={() => onReact(post.id, "likes")}><Heart size={19} /> Like</button><button onClick={() => onReact(post.id, "loves")}><span className="love-icon">♥</span> Love</button><button onClick={() => document.getElementById(`comment-${post.id}`)?.focus()}><MessageCircle size={19} /> Comment</button><button onClick={onShare}><Share2 size={19} /> Share</button><button aria-label="Bookmark post" onClick={() => onBookmark(post.id)} className={post.bookmarked ? "saved" : ""}><Bookmark size={19} fill={post.bookmarked ? "currentColor" : "none"} /></button></div><div className="comments">{post.comments.map((item, index) => <div className="comment" key={`${item.author}-${index}`}><Avatar person={{ name: item.author }} /><div><p><b>{item.author}</b> {item.text}</p><button onClick={() => setReply((state) => ({ ...state, [index]: !state[index] }))}>Reply</button>{reply[index] && <form className="reply-form" onSubmit={(event) => { event.preventDefault(); const text = event.currentTarget.reply.value.trim(); if (text) { onReply(index, text); event.currentTarget.reset(); setReply((state) => ({ ...state, [index]: false })); } }}><input name="reply" autoFocus placeholder="Write a reply…" /></form>}{item.replies?.map((itemReply, replyIndex) => <p className="nested-reply" key={replyIndex}><b>{itemReply.author}</b> {itemReply.text}</p>)}</div></div>)}</div><form className="comment-box" onSubmit={submit}><Avatar person={{ name: "You" }} /><input id={`comment-${post.id}`} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment…" /><button aria-label="Send comment"><Send size={17} /></button></form></article>; }
 function PostMedia({ post }) { if (post.mediaType === "video") return <video className="post-media" controls src={post.mediaUrl} />; if (post.mediaType === "pdf") return <a className="pdf-card" href={post.mediaUrl} target="_blank" rel="noreferrer"><FileText size={32} /><span><b>Shared document</b><small>Open PDF attachment</small></span></a>; return <img className="post-media" src={post.mediaUrl} alt="Post attachment" />; }
 function SocialRightRail({ following, setFollowing }) { return <aside className="right-rail"><section className="rail-card trend-card"><div className="section-heading"><h3>Trending now</h3><MoreHorizontal size={19} /></div>{["The future of creative tools", "Designing for quiet confidence", "Build in public, together"].map((title, index) => <button className="trend" key={title}><small>{index + 1} · Trending in India</small><b>{title}</b><span>{["12.4K", "8.9K", "6.2K"][index]} posts</span></button>)}</section><section className="rail-card"><div className="section-heading"><h3>Suggested for you</h3><Link to="/social/explore">See all</Link></div>{people.map((person) => <div className="suggestion" key={person.handle}><Avatar person={person} /><span><b>{person.name}</b><small>{person.handle}</small></span><button onClick={() => setFollowing((current) => current.includes(person.handle) ? current.filter((item) => item !== person.handle) : [...current, person.handle])}>{following.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</section><section className="rail-card hashtags"><div className="section-heading"><h3>Trending hashtags</h3></div>{["#DesignInspiration", "#BuildInPublic", "#StudentFounders", "#SmartHub"].map((tag) => <button key={tag}>{tag}<small>Explore</small></button>)}</section></aside>; }
@@ -233,8 +269,149 @@ const addEmoji = (emojiData) => {
 }
 function Explore({ posts, onOpen }) { return <section className="social-page-panel"><div className="page-title"><small>DISCOVER</small><h1>Find your next inspiration</h1><p>Trending posts, creators, projects and people in the Smart Hub community.</p></div><div className="discover-sections"><div><h2>Trending posts & projects</h2><div className="explore-grid">{posts.map((post) => <button onClick={() => onOpen(post)} key={post.id} className="explore-tile" style={{ backgroundImage: `url(${post.mediaUrl || ""})` }}><span>{post.author}</span><b>{post.text.slice(0, 72)}…</b></button>)}</div></div><div className="discover-list"><h2>Trending creators · Popular engineers</h2>{people.map((person) => <article key={person.handle}><Avatar person={person} /><span><b>{person.name}</b><small>{person.role} · {person.followers} followers</small></span><button>Follow</button></article>)}</div><div className="ai-suggestion"><span>✦ AI suggestion</span><b>Follow creators working on AI, design systems, and student-led projects to personalise your feed.</b><p>#BuildInPublic · #AIEngineering · #SmartHubProjects</p></div></div></section>; }
 function Notifications({ notifications, onRead }) { return <section className="social-page-panel"><div className="page-title row"><div><small>ACTIVITY</small><h1>Notifications</h1></div><button className="text-button" onClick={onRead}>Mark all as read</button></div><div className="notifications-list">{notifications.length ? notifications.map((note) => <article className={note.unread ? "unread" : ""} key={note.id}><span className="notice-icon"><Heart size={18} /></span><div><b>{note.title}</b><p>{note.detail}</p></div><small>Now</small></article>) : <p className="empty-state">You’re all caught up. New activity will appear here.</p>}</div></section>; }
-function ProfilePage({ profile, posts, onEdit }) { const [tab, setTab] = useState("Posts"); const items = { Posts: posts, Saved: posts.filter((post) => post.bookmarked), Media: posts.filter((post) => post.mediaUrl), Liked: posts.filter((post) => post.likes || post.loves) }; return <section className="social-page-panel profile-page"><div className="profile-cover" style={profile.coverImage ? { backgroundImage: `url(${profile.coverImage})` } : {}} /><div className="profile-identity"><Avatar person={profile} /><button onClick={onEdit}>Edit profile</button><h1>{profile.name} <span className="verified">✓</span></h1><p>{profile.username} · {profile.role}</p><p className="profile-bio">{profile.bio}</p><p className="profile-meta">{profile.location} · {profile.website || "Add website"} · Education: {profile.education || "Add education"}</p><div><b>{profile.followers.toLocaleString()} <small>followers</small></b><b>{profile.following.toLocaleString()} <small>following</small></b></div></div><div className="profile-details"><section><h3>Skills</h3><p>{(profile.skills || []).join(" · ") || "Add your skills"}</p></section><section><h3>Achievements & badges</h3><p>✦ Community Builder &nbsp; ◈ Project Maker &nbsp; ★ Early Creator</p></section><section><h3>Projects</h3><p>{posts.filter((post) => post.mediaType === "project").length} showcased projects</p></section></div><div className="profile-tabs">{Object.keys(items).map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</div><h2>{tab}</h2>{items[tab].length ? items[tab].map((post) => <PostCard key={post.id} post={post} onReact={() => {}} onBookmark={() => {}} onComment={() => {}} onReply={() => {}} onShare={() => {}} />) : <p className="empty-state">Your {tab.toLowerCase()} will appear here.</p>}</section>; }
-function SettingsPage({ profile, theme, setTheme, onSave }) { const [form, setForm] = useState(profile); const update = (field, value) => setForm({ ...form, [field]: value }); return <section className="social-page-panel settings-page"><div className="page-title"><small>PREFERENCES</small><h1>Settings</h1><p>Shape how you show up on Social Hub.</p></div><div className="settings-card"><h2>Profile</h2>{[["name", "Your name"], ["username", "Username"], ["role", "Headline"], ["photoUrl", "Avatar image URL"], ["coverImage", "Cover image URL"]].map(([field, label]) => <label key={field}>{label}<input value={form[field] || ""} onChange={(event) => update(field, event.target.value)} /></label>)}<label>Bio<textarea value={form.bio || ""} onChange={(event) => update("bio", event.target.value)} /></label><button className="publish-button" onClick={() => onSave(normalizeSocialProfile(form))}>Save profile</button></div><div className="settings-card"><h2>Appearance</h2><div className="setting-line"><span><b>Light appearance</b><small>Switch the Social Hub canvas.</small></span><button className={`toggle ${theme === "light" ? "on" : ""}`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><i /></button></div></div></section>; }
+function ProfilePage({ profile, posts, onEdit, onCoverImageChange }) {
+  const coverImageInput = useRef(null);
+
+  const handleCoverClick = () => {
+    coverImageInput.current.click();
+  };
+
+  const items = useMemo(() => {
+    const allPosts = posts || [];
+    const grouped = allPosts.reduce((acc, post) => {
+      const mediaType = post.mediaType || 'Post';
+      const key = mediaType.charAt(0).toUpperCase() + mediaType.slice(1);
+      if (!acc[key]) {
+        acc[key] = [];
+      }
+      acc[key].push(post);
+      return acc;
+    }, {});
+    return { All: allPosts, ...grouped };
+  }, [posts]);
+
+  const [tab, setTab] = useState("All");
+
+  return (
+    <section className="social-page-panel profile-page">
+      <div className="profile-cover" style={profile.coverImage ? { backgroundImage: `url(${profile.coverImage})` } : {}}>
+        <button className="cover-edit-button" onClick={handleCoverClick}>
+          Edit Cover
+        </button>
+        <input
+          type="file"
+          ref={coverImageInput}
+          style={{ display: "none" }}
+          accept="image/*"
+          onChange={onCoverImageChange}
+        />
+      </div>
+      <div className="profile-identity">
+        <Avatar person={profile} />
+        <button onClick={onEdit}>Edit profile</button>
+        <h1>{profile.name} <span className="verified">✓</span></h1>
+        <p>{profile.username} · {profile.role}</p>
+        <p className="profile-bio">{profile.bio}</p>
+        <p className="profile-meta">{profile.location} · {profile.website || "Add website"} · Education: {profile.education || "Add education"}</p>
+        <div>
+          <b>{profile.followers.toLocaleString()} <small>followers</small></b>
+          <b>{profile.following.toLocaleString()} <small>following</small></b>
+        </div>
+      </div>
+      <div className="profile-details">
+        <section>
+          <h3>Skills</h3>
+          <p>{(profile.skills || []).join(" · ") || "Add your skills"}</p>
+        </section>
+        <section>
+          <h3>Achievements & badges</h3>
+          <p>✦ Community Builder &nbsp; ◈ Project Maker &nbsp; ★ Early Creator</p>
+        </section>
+        <section>
+          <h3>Projects</h3>
+          <p>{posts.filter((post) => post.mediaType === "project").length} showcased projects</p>
+        </section>
+      </div>
+      <div className="profile-tabs">
+        {Object.keys(items).map((item) => (
+          <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>
+            {item}
+          </button>
+        ))}
+      </div>
+      <h2>{tab}</h2>
+      {items[tab] && items[tab].length > 0 ? (
+        items[tab].map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            onReact={() => {}}
+            onBookmark={() => {}}
+            onComment={() => {}}
+            onReply={() => {}}
+            onShare={() => {}}
+          />
+        ))
+      ) : (
+        <p className="empty-state">Your {tab.toLowerCase()} will appear here.</p>
+      )}
+    </section>
+  );
+}
+function SettingsPage({ profile, theme, setTheme, onSave }) {
+  const [form, setForm] = useState(profile);
+  const update = (field, value) => setForm({ ...form, [field]: value });
+
+  const handleFileChange = (event, field) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        update(field, e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <section className="social-page-panel settings-page">
+      <div className="page-title">
+        <small>PREFERENCES</small>
+        <h1>Settings</h1>
+        <p>Shape how you show up on Social Hub.</p>
+      </div>
+      <div className="settings-card">
+        <h2>Profile</h2>
+        
+        {[["name", "Your name"], ["username", "Username"], ["role", "Headline"]].map(([field, label]) => (
+          <label key={field}>{label}<input value={form[field] || ""} onChange={(event) => update(field, event.target.value)} /></label>
+        ))}
+
+        <label>
+          Avatar image
+          <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, "photoUrl")} />
+        </label>
+        {form.photoUrl && <img src={form.photoUrl} alt="Avatar Preview" style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '50%' }} />}
+
+        <label>
+          Cover image
+          <input type="file" accept="image/*" onChange={(e) => handleFileChange(e, "coverImage")} />
+        </label>
+        {form.coverImage && <img src={form.coverImage} alt="Cover Preview" style={{ width: '100%', height: '150px', objectFit: 'cover' }} />}
+        
+        <label>Bio<textarea value={form.bio || ""} onChange={(event) => update("bio", event.target.value)} /></label>
+        <button className="publish-button" onClick={() => onSave(normalizeSocialProfile(form))}>Save profile</button>
+      </div>
+      <div className="settings-card">
+        <h2>Appearance</h2>
+        <div className="setting-line">
+          <span><b>Light appearance</b><small>Switch the Social Hub canvas.</small></span>
+          <button className={`toggle ${theme === "light" ? "on" : ""}`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><i /></button>
+        </div>
+      </div>
+    </section>
+  );
+}
 function SocialCollection({ title, collectionName, categories, profile, action, rsvp }) { const [items, setItems] = useState([]); const [category, setCategory] = useState(categories[0]); const [text, setText] = useState(""); useEffect(() => { try { return onSnapshot(collection(getFirestore(getApp()), collectionName), (snapshot) => setItems(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })))); } catch (error) { return undefined; } }, [collectionName]); const submit = async (event) => { event.preventDefault(); if (!text.trim()) return; await addDoc(collection(getFirestore(getApp()), collectionName), { title: text.trim(), category, author: profile.name, createdAt: serverTimestamp(), rsvps: [] }); setText(""); }; return <section className="social-page-panel"><div className="page-title"><small>LIVE SOCIAL HUB</small><h1>{title}</h1><p>Live listings from the community.</p></div><form className="comment-box" onSubmit={submit}><input value={text} onChange={(event) => setText(event.target.value)} placeholder={`${action} title`} /><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select><button>{action}</button></form><div className="notifications-list">{items.length ? items.map((item) => <article key={item.id}><span className="notice-icon"><LayoutGrid size={18} /></span><div><b>{item.title}</b><p>{item.category} · {item.author}</p></div>{rsvp && <button className="text-button">RSVP</button>}</article>) : <p className="empty-state">No live entries yet. Be the first to add one.</p>}</div></section>; }
 function BookmarkPage({ posts }) { return <section className="social-page-panel"><div className="page-title"><small>YOUR LIBRARY</small><h1>Bookmarks & collections</h1><p>Saved posts are private to your Social Hub profile.</p></div>{posts.length ? posts.map((post) => <PostCard key={post.id} post={post} onReact={() => {}} onBookmark={() => {}} onComment={() => {}} onReply={() => {}} onShare={() => {}} />) : <p className="empty-state">You have no saved posts yet.</p>}</section>; }
 

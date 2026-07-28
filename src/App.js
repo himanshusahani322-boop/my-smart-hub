@@ -35,6 +35,12 @@ import SocialHub from "./pages/SocialHub";
 import Artists from "./pages/Artists";
 import ArtistProfile from "./pages/ArtistProfile";
 import CustomSketchRequest from "./pages/CustomSketchRequest";
+import ResultUniversityPage from './pages/result/ResultUniversityPage';
+import ResultCoursePage from './pages/result/ResultCoursePage';
+import ResultSemesterPage from './pages/result/ResultSemesterPage';
+import ResultDisplayPage from './pages/result/ResultDisplayPage';
+import PyqCoursePage from './pages/pyq/PyqCoursePage';
+import PyqSemesterPage from './pages/pyq/PyqSemesterPage';
 
 function AppContent() {
   const location = useLocation();
@@ -81,6 +87,8 @@ function AppContent() {
 
         <Route path="/study-material/:branch" element={<StudyMaterial />} />
         <Route path="/study-material/:branch/pyq" element={<PYQPage />} />
+        <Route path="/study-material/:branch/pyq/:university" element={<ProtectedRoute><PyqCoursePage /></ProtectedRoute>} />
+        <Route path="/study-material/:branch/pyq/:university/:course" element={<ProtectedRoute><PyqSemesterPage /></ProtectedRoute>} />
         <Route path="/study-material/:branch/news" element={<IndustryNews />} />
         <Route
                //path="/study-material/:branch/vacancies"
@@ -88,6 +96,10 @@ function AppContent() {
              />
         <Route path="/study-material/:branch/notes" element={<NotesPage />} />
         <Route path="/study-material/:branch/notes/:noteId" element={<PdfViewerPage />} />
+        <Route path="/study-material/:branch/result" element={<ProtectedRoute><ResultUniversityPage /></ProtectedRoute>} />
+        <Route path="/study-material/:branch/result/:university" element={<ProtectedRoute><ResultCoursePage /></ProtectedRoute>} />
+        <Route path="/study-material/:branch/result/:university/:course" element={<ProtectedRoute><ResultSemesterPage /></ProtectedRoute>} />
+        <Route path="/study-material/:branch/result/:university/:course/:semester" element={<ProtectedRoute><ResultDisplayPage /></ProtectedRoute>} />
         <Route path="/business" element={<BusinessPage />} />
         <Route path="/request-quote" element={<RequestQuote />} />
         <Route path="/social" element={<ProtectedRoute><SocialHub /></ProtectedRoute>} />
