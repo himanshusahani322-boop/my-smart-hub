@@ -18,6 +18,8 @@ import {
   Mic,
   Plus,
   Users,
+  FileHeart,
+  Gift,
 } from "lucide-react";
 import "./ChatHub.css";
 import { getSocialSocket } from "./socialSocket";
@@ -35,6 +37,20 @@ const emojiCategories = [
     title: "Objects",
     icons: ["📎", "📁", "📷", "🎥", "🎵", "🖼️", "📄", "📦", "📌", "🔒"],
   },
+];
+
+const slashCommands = [
+  { command: "/help", description: "Show all available commands" },
+  { command: "/shrug", description: "Append ¯\\_(ツ)_/¯ to your message" },
+  { command: "/giphy", description: "Search for a GIF" },
+  { command: "/remind", description: "Set a reminder" },
+];
+
+const hashtags = [
+  { tag: "#product", description: "Product-related discussions" },
+  { tag: "#engineering", description: "Engineering-related discussions" },
+  { tag: "#design", description: "Design-related discussions" },
+  { tag: "#marketing", description: "Marketing-related discussions" },
 ];
 
 const defaultUsers = [
@@ -284,10 +300,25 @@ function ChatHub({ currentUser, profile }) {
   const [storageOnline, setStorageOnline] = useState(false);
   const [messageLoading, setMessageLoading] = useState(false);
   const [visibleMessages, setVisibleMessages] = useState(20);
+  const [isSending, setIsSending] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestionType, setSuggestionType] = useState("");
+  const [suggestionQuery, setSuggestionQuery] = useState("");
 
   const chatScrollRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const intervalRef = useRef(null);
+  const textareaRef = useRef(null);
+  const MAX_MESSAGE_LENGTH = 2000;
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [messageDraft]);
+
   const activeChat = useMemo(
     () => conversations.find((conversation) => conversation.id === activeChatId) || conversations[0],
     [activeChatId, conversations]
@@ -295,6 +326,24 @@ function ChatHub({ currentUser, profile }) {
   const storageKey = defaultStorageKey(currentUser);
   const firestoreRef = useRef(null);
   const storageRef = useRef(null);
+
+  // FEATURE: Draft auto-save
+  useEffect(() => {
+    // Load initial draft for the first active chat
+    if (activeChatId) {
+      const draft = localStorage.getItem(`draft_${activeChatId}`);
+      if (draft) {
+        setMessageDraft(draft);
+      }
+    }
+  }, []);
+
+  // FEATURE: Restore unsent draft
+  useEffect(() => {
+    if (activeChatId) {
+      localStorage.setItem(`draft_${activeChatId}`, messageDraft);
+    }
+  }, [messageDraft, activeChatId]);
 
   useEffect(() => {
     const socket = getSocialSocket();
@@ -378,6 +427,49 @@ function ChatHub({ currentUser, profile }) {
     chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
   }, [activeChatId, activeChat.messages.length, messageLoading]);
 
+  // FEATURE: Suggestions and autocomplete
+  useEffect(() => {
+    const draft = messageDraft.toLowerCase();
+    const lastWord = draft.split(" ").pop() || "";
+    if (lastWord.startsWith("@")) {
+      setShowSuggestions(true);
+      setSuggestionType("user");
+      setSuggestionQuery(lastWord.slice(1));
+    } else if (lastWord.startsWith("#")) {
+      setShowSuggestions(true);
+      setSuggestionType("hashtag");
+      setSuggestionQuery(lastWord.slice(1));
+    } else if (lastWord.startsWith("/")) {
+      setShowSuggestions(true);
+      setSuggestionType("command");
+      setSuggestionQuery(lastWord.slice(1));
+    } else {
+      setShowSuggestions(false);
+    }
+  }, [messageDraft]);
+
+  const filteredSuggestions = useMemo(() => {
+    if (!showSuggestions) return [];
+    if (suggestionType === "user") {
+      return defaultUsers.filter(user => user.name.toLowerCase().includes(suggestionQuery));
+    }
+    if (suggestionType === "hashtag") {
+      return hashtags.filter(hashtag => hashtag.tag.toLowerCase().includes(suggestionQuery));
+    }
+    if (suggestionType === "command") {
+      return slashCommands.filter(command => command.command.toLowerCase().includes(suggestionQuery));
+    }
+    return [];
+  }, [showSuggestions, suggestionType, suggestionQuery]);
+
+  const handleSuggestionClick = (suggestion) => {
+    const words = messageDraft.split(" ");
+    words.pop();
+    const newDraft = [...words, suggestion].join(" ") + " ";
+    setMessageDraft(newDraft);
+    setShowSuggestions(false);
+  };
+
   const filteredChats = useMemo(() => {
     const queryText = chatSearch.trim().toLowerCase();
     return conversations
@@ -446,7 +538,15 @@ function ChatHub({ currentUser, profile }) {
   };
 
   const handleSelectConversation = (conversationId) => {
+    // Save current draft before switching
+    if (activeChatId) {
+      localStorage.setItem(`draft_${activeChatId}`, messageDraft);
+    }
     setActiveChatId(conversationId);
+    // Load draft for new conversation
+    const draft = localStorage.getItem(`draft_${conversationId}`);
+    setMessageDraft(draft || "");
+
     setConversations((current) =>
       current.map((conversation) =>
         conversation.id === conversationId ? { ...conversation, unread: 0, typing: false } : conversation
@@ -457,7 +557,9 @@ function ChatHub({ currentUser, profile }) {
 
   const handleSendMessage = async (event) => {
     event.preventDefault();
-    if (!messageDraft.trim() && !draftAttachments.length && !recordedAudio) return;
+    if (isSending || (!messageDraft.trim() && !draftAttachments.length && !recordedAudio)) return;
+
+    setIsSending(true);
 
     const existing = activeChat.messages || [];
     const newMessage = {
@@ -471,7 +573,7 @@ function ChatHub({ currentUser, profile }) {
       attachments: draftAttachments.length ? draftAttachments : [],
       recordedAudio: recordedAudio ? recordedAudio : null,
       createdAt: Date.now(),
-      status: "sent",
+      status: "sending",
       reactions: {},
       replyTo: replyTarget ? { author: replyTarget.author, text: replyTarget.text || replyTarget.fileName } : null,
     };
@@ -487,12 +589,43 @@ function ChatHub({ currentUser, profile }) {
     updateConversation(nextConversation);
     getSocialSocket().emit("social:message", { chatId: activeChat.id, message: newMessage });
     setMessageDraft("");
+    if (activeChatId) {
+      localStorage.removeItem(`draft_${activeChatId}`);
+    }
     setDraftAttachments([]);
     setReplyTarget(null);
     setRecordedAudio(null);
     setRecordingState("idle");
     setRecordingSeconds(0);
     setMenuMessageId(null);
+    setIsSending(false);
+  };
+
+  const handlePaste = (event) => {
+    const files = Array.from(event.clipboardData.files || []);
+    if (files.length) {
+      event.preventDefault();
+      handleAttachmentFiles({ target: { files } });
+    }
+  };
+
+  const handleDragOver = (event) => {
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (event) => {
+    event.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(event.dataTransfer.files || []);
+    if (files.length) {
+      handleAttachmentFiles({ target: { files } });
+    }
   };
 
 
@@ -968,7 +1101,31 @@ function ChatHub({ currentUser, profile }) {
                 {messageLoading ? <div className="loading-label">Loading messages...</div> : null}
               </div>
 
-              <form className="chat-input-group" onSubmit={handleSendMessage}>
+              <form
+                className={`chat-input-group ${isDragging ? "dragging" : ""}`}
+                onSubmit={handleSendMessage}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                {showSuggestions && filteredSuggestions.length > 0 && (
+                  <div id="suggestions-popup" role="listbox" className="suggestions-popup">
+                    {filteredSuggestions.map((item, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        role="option"
+                        aria-selected={index === 0}
+                        className="suggestion-item"
+                        onClick={() => handleSuggestionClick(item.username || item.tag || item.command)}
+                      >
+                        {item.name || item.tag || item.command}
+                        <span className="suggestion-description">{item.title || item.description}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {isDragging && <div className="drag-overlay">Drop files to attach</div>}
                 {replyTarget ? (
                   <div className="reply-preview">
                     <span>Replying to {replyTarget.author}</span>
@@ -1002,19 +1159,35 @@ function ChatHub({ currentUser, profile }) {
                   <button type="button" className="icon-btn" onClick={() => setShowEmojiPicker((current) => !current)} aria-label="Open emoji picker">
                     <Smile size={18} />
                   </button>
+                  {/* FEATURE: Auto-resizing textarea */}
                   <textarea
+                    ref={textareaRef}
                     value={messageDraft}
                     onChange={(event) => setMessageDraft(event.target.value)}
                     placeholder="Say hello…"
-                    rows={2}
+                    rows={1}
+                    maxLength={MAX_MESSAGE_LENGTH}
+                    aria-label="Message input"
+                    aria-controls="suggestions-popup"
+                    aria-expanded={showSuggestions}
+                    disabled={isSending}
+                    onPaste={handlePaste}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.shiftKey) {
+                      if (event.key === "Enter" && (event.metaKey || event.ctrlKey || !event.shiftKey)) {
                         event.preventDefault();
                         handleSendMessage(event);
                       }
                     }}
                   />
                   <div className="toolbar-right">
+                    {/* FEATURE: GIF picker integration hook */}
+                    <button type="button" className="icon-btn" aria-label="Open GIF picker" onClick={() => alert("GIF picker not implemented")}>
+                      <Gift size={18} />
+                    </button>
+                    {/* FEATURE: Sticker picker integration hook */}
+                    <button type="button" className="icon-btn" aria-label="Open Sticker picker" onClick={() => alert("Sticker picker not implemented")}>
+                      <FileHeart size={18} />
+                    </button>
                     <label className="icon-btn upload-btn" aria-label="Upload image">
                       <ImagePlus size={18} />
                       <input type="file" accept="image/png,image/jpeg,image/jpg,image/gif" multiple onChange={handleAttachmentFiles} />
@@ -1026,10 +1199,15 @@ function ChatHub({ currentUser, profile }) {
                     <button type="button" className="icon-btn" onClick={recordingState === "recording" ? handlePauseRecording : handleStartRecording} aria-label="Record voice message">
                       <Mic size={18} />
                     </button>
-                    <button type="submit" className="send-btn">
-                      <Send size={18} />
+                    {/* FEATURE: Smart send button state */}
+                    <button type="submit" className="send-btn" disabled={isSending || (!messageDraft.trim() && !draftAttachments.length && !recordedAudio)}>
+                      {isSending ? <div className="loader" /> : <Send size={18} />}
                     </button>
                   </div>
+                </div>
+                <div className="input-footer">
+                    {/* FEATURE: Character counter */}
+                    <div className="char-counter" aria-live="polite" aria-atomic="true">{messageDraft.length} / {MAX_MESSAGE_LENGTH}</div>
                 </div>
                 <div className="recording-controls">
                   {recordingState !== "idle" ? (
