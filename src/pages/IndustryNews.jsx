@@ -27,11 +27,21 @@ export default function IndustryNews() {
 
   return (
     <div className="study-page">
-      <h1>{branch} Industry News</h1>
+      <div className="study-hero">
+        <div className="study-pill">Industry News</div>
+        <h1>{branch ? `${branch} Industry News` : "Industry News"}</h1>
+        <p className="study-subtitle">
+          Stay updated with recent opportunities, trends, and announcements for your branch.
+        </p>
+      </div>
 
-      <div className="semester-grid">
+      <div className="study-card-grid">
         {news.length === 0 ? (
-          <p>No news available.</p>
+          <div className="study-empty">
+            <div className="empty-icon">📰</div>
+            <h3>No news available.</h3>
+            <p>Fresh industry updates will appear here once they are published.</p>
+          </div>
         ) : (
           news.map((item, index) => (
             <a
@@ -39,11 +49,14 @@ export default function IndustryNews() {
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="glass-card"
-              style={{ textDecoration: "none", color: "inherit" }}
+              className="glass-card study-card-link"
             >
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
+              <div className="card-icon">🗞️</div>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </div>
+              <span className="card-arrow">↗</span>
             </a>
           ))
         )}
@@ -51,5 +64,3 @@ export default function IndustryNews() {
     </div>
   );
 }
-
-//89993b82ddde570e7fb7b42fe35e34b6

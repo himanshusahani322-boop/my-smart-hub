@@ -8,7 +8,11 @@ export default function UniversitySelectionPage() {
 
   return (
     <div className="study-page">
-      <h1>Select University</h1>
+      <div className="study-hero">
+        <div className="study-pill">Result Portal</div>
+        <h1>Select University</h1>
+        <p className="study-subtitle">Choose a university to explore its available courses and result pages.</p>
+      </div>
       <div className="study-grid">
         {Object.keys(resultData).map(uniKey => (
           <SelectionCard

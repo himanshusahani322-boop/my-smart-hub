@@ -19,31 +19,34 @@ export default function PyqCoursePage() {
         ← Back
       </button>
 
-      <h1>{universityData?.name} – Select Course</h1>
+      <div className="study-hero">
+        <div className="study-pill">Courses</div>
+        <h1>{universityData?.name ? `${universityData.name} – Select Course` : "Select Course"}</h1>
+        <p className="study-subtitle">Pick a course to view the available semester papers.</p>
+      </div>
 
       {universityData ? (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-            gap: "20px",
-            marginTop: "30px",
-          }}
-        >
+        <div className="study-card-grid">
           {Object.keys(universityData.courses).map((courseKey) => (
             <Link
               key={courseKey}
               to={`/study-material/${branch}/pyq/${university}/${courseKey}`}
-              className="glass-card robotic-btn"
+              className="glass-card study-card-link"
             >
-              <div style={{ fontSize: "2rem" }}>📚</div>
-              <h3>{universityData.courses[courseKey].name}</h3>
+              <div className="card-icon">📚</div>
+              <div>
+                <h3>{universityData.courses[courseKey].name}</h3>
+                <p>Open semester-wise question papers.</p>
+              </div>
+              <span className="card-arrow">→</span>
             </Link>
           ))}
         </div>
       ) : (
-         <div className="glass-card" style={{marginTop: '30px', padding: '40px'}}>
-           <h3>Sorry, no courses found for this university yet.</h3>
+        <div className="study-empty">
+          <div className="empty-icon">📘</div>
+          <h3>Sorry, no courses found for this university yet.</h3>
+          <p>More resources will appear here as they are added.</p>
         </div>
       )}
     </div>

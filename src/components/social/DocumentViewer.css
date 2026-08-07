@@ -1,0 +1,35 @@
+.document-viewer-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.document-viewer-container .react-pdf__Document {
+  flex-grow: 1;
+  overflow-y: auto;
+}
+
+.document-controls {
+  padding: 10px;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: white;
+}
+
+.document-controls button {
+  background: white;
+  border: none;
+  padding: 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.document-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,0 +1,39 @@
+.voice-message-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.voice-message-player button {
+  background: #eee;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-message-player .waveform-container {
+  flex-grow: 1;
+}
+
+.voice-message-player .speed-controls {
+  display: flex;
+  gap: 5px;
+}
+
+.voice-message-player .speed-controls button {
+  width: auto;
+  height: auto;
+  padding: 5px;
+  border-radius: 5px;
+}
+
+.voice-message-player .speed-controls button.active {
+  background: #333;
+  color: white;
+}

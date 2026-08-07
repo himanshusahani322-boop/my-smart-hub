@@ -20,31 +20,36 @@ export default function PYQPage() {
         ← Back
       </button>
 
-      <h1>{branch} – Select University for PYQs</h1>
+      <div className="study-hero">
+        <div className="study-pill">PYQs</div>
+        <h1>{branch ? `${branch} – Select University for PYQs` : "Select University for PYQs"}</h1>
+        <p className="study-subtitle">
+          Choose a university to continue browsing question papers by course and semester.
+        </p>
+      </div>
 
       {branchData ? (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-            gap: "20px",
-            marginTop: "30px",
-          }}
-        >
+        <div className="study-card-grid">
           {Object.keys(branchData).map((uniKey) => (
             <Link
               key={uniKey}
               to={`/study-material/${branch}/pyq/${uniKey}`}
-              className="glass-card robotic-btn"
+              className="glass-card study-card-link"
             >
-              <div style={{ fontSize: "2rem" }}>🎓</div>
-              <h3>{branchData[uniKey].name}</h3>
+              <div className="card-icon">🎓</div>
+              <div>
+                <h3>{branchData[uniKey].name}</h3>
+                <p>Open available courses and semester-wise papers.</p>
+              </div>
+              <span className="card-arrow">→</span>
             </Link>
           ))}
         </div>
       ) : (
-        <div className="glass-card" style={{marginTop: '30px', padding: '40px'}}>
-           <h3>Sorry, no question papers found for this branch yet.</h3>
+        <div className="study-empty">
+          <div className="empty-icon">📚</div>
+          <h3>Sorry, no question papers found for this branch yet.</h3>
+          <p>New materials will appear here as soon as they are added.</p>
         </div>
       )}
     </div>

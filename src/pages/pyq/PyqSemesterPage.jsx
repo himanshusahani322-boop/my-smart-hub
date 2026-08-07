@@ -19,7 +19,11 @@ export default function PyqSemesterPage() {
         ← Back
       </button>
 
-      <h1>{courseData?.name} – Select Semester</h1>
+      <div className="study-hero">
+        <div className="study-pill">Semester Papers</div>
+        <h1>{courseData?.name ? `${courseData.name} – Select Semester` : "Select Semester"}</h1>
+        <p className="study-subtitle">Choose a semester to open the linked question paper instantly.</p>
+      </div>
 
       {courseData ? (
         <div className="semester-grid">
@@ -29,15 +33,22 @@ export default function PyqSemesterPage() {
               href={courseData.semesters[semKey]}
               target="_blank"
               rel="noopener noreferrer"
-              className="robotic-btn"
+              className="glass-card study-card-link"
             >
-              Semester {semKey}
+              <div className="card-icon">📝</div>
+              <div>
+                <h3>Semester {semKey}</h3>
+                <p>Open the collected question paper.</p>
+              </div>
+              <span className="card-arrow">↗</span>
             </a>
           ))}
         </div>
       ) : (
-         <div className="glass-card" style={{marginTop: '30px', padding: '40px'}}>
-           <h3>Sorry, no semesters found for this course yet.</h3>
+        <div className="study-empty">
+          <div className="empty-icon">🗂️</div>
+          <h3>Sorry, no semesters found for this course yet.</h3>
+          <p>Try another course or return later for updated papers.</p>
         </div>
       )}
     </div>

@@ -26,9 +26,12 @@ export default function NotesPage() {
         ← Back to Study Material
       </Link>
 
-      <div className="glass-card">
+      <div className="study-hero">
+        <div className="study-pill">Handwritten Notes</div>
         <h1>{branch ? `${branch} Handwritten Notes` : "Handwritten Notes"}</h1>
-        <p>Browse the predefined handwritten notes collection and preview each PDF directly in the browser.</p>
+        <p className="study-subtitle">
+          Browse the predefined handwritten notes collection and preview each PDF directly in the browser.
+        </p>
       </div>
 
       <div className="notes-grid">
@@ -39,8 +42,9 @@ export default function NotesPage() {
             className="note-card"
           >
             <span className="note-icon">📘</span>
+            <span className="note-meta">{note.topic}</span>
             <strong>{note.title}</strong>
-            <span>{note.topic}</span>
+            <span className="note-caption">Tap to preview the PDF</span>
           </Link>
         ))}
       </div>

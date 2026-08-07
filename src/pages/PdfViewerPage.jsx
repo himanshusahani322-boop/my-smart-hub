@@ -18,9 +18,12 @@ export default function PdfViewerPage() {
         ← Back to Handwritten Notes
       </Link>
 
-      <div className="glass-card">
+      <div className="study-hero">
+        <div className="study-pill">PDF Preview</div>
         <h1>{selectedNote?.title || "Study PDF"}</h1>
-        <p>{branch ? `${branch} handwritten note preview` : "Branch handwritten note preview"}</p>
+        <p className="study-subtitle">
+          {branch ? `${branch} handwritten note preview` : "Branch handwritten note preview"}
+        </p>
         <a
           className="robotic-btn"
           href={selectedNote?.pdfUrl}
@@ -35,7 +38,7 @@ export default function PdfViewerPage() {
         {selectedNote?.pdfUrl ? (
           <iframe title={selectedNote?.title} src={selectedNote.pdfUrl} />
         ) : (
-          <p className="empty-state">Selected note PDF is unavailable.</p>
+          <p className="study-empty">Selected note PDF is unavailable.</p>
         )}
       </div>
     </div>

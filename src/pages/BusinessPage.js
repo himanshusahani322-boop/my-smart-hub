@@ -294,7 +294,7 @@ function BusinessPage() {
 
   return (
     <main className="business-page">
-      <section className="business-hero">
+      <section className="business-hero" aria-label="Business Studio hero">
         <div className="business-hero-backdrop" aria-hidden="true">
           <span className="shape shape-one" />
           <span className="shape shape-two" />
@@ -308,7 +308,7 @@ function BusinessPage() {
             <Link to="/request-quote" className="hero-cta">Get Free Quote</Link>
             <Link to="/" className="hero-cta secondary">View Portfolio</Link>
           </div>
-          <div className="hero-highlights">
+          <div className="hero-highlights" aria-label="Key statistics">
             <div className="hero-highlight-card">
               <strong>4.9/5</strong>
               <span>Client Rating</span>
@@ -326,12 +326,12 @@ function BusinessPage() {
               <span>Support</span>
             </div>
           </div>
-          <div className="hero-logo-row" aria-label="Trusted companies">
-            <span>Google</span>
-            <span>Microsoft</span>
-            <span>Amazon</span>
-            <span>Shopify</span>
-            <span>Stripe</span>
+          <div className="hero-logo-row" aria-label="Technologies we use">
+            <span>React</span>
+            <span>Next.js</span>
+            <span>Firebase</span>
+            <span>Flutter</span>
+            <span>Node.js</span>
           </div>
         </div>
       </section>
@@ -438,15 +438,15 @@ function BusinessPage() {
         </div>
       </section>
 
-      <section className="business-section why-section">
+      <section className="business-section why-section" aria-labelledby="why-heading">
         <div className="section-heading">
           <span className="section-kicker">Why Choose Us</span>
-          <h2>Built for quality, speed, and long-term trust</h2>
+          <h2 id="why-heading">Built for quality, speed, and long-term trust</h2>
         </div>
         <div className="why-grid">
           {whyChooseUs.map(({ title, description, icon: Icon }) => (
             <article className="why-card" key={title}>
-              <div className="why-icon-wrap">
+              <div className="why-icon-wrap" aria-hidden="true">
                 <Icon size={22} />
               </div>
               <h3>{title}</h3>
@@ -472,15 +472,16 @@ function BusinessPage() {
         </div>
       </section>
 
-      <section className="business-section tech-section">
+      <section className="business-section tech-section" aria-labelledby="tech-heading">
         <div className="section-heading">
           <span className="section-kicker">Technology Stack</span>
-          <h2>Modern tools for robust, scalable delivery</h2>
+          <h2 id="tech-heading">Modern tools for robust, scalable delivery</h2>
+          <p>We use the latest frameworks and platforms to build fast, maintainable, and scalable products.</p>
         </div>
-        <div className="tech-grid">
+        <div className="tech-grid" role="list" aria-label="Technology stack">
           {techStack.map(({ name, icon: Icon }) => (
-            <div className="tech-pill" key={name}>
-              <Icon size={16} />
+            <div className="tech-pill" key={name} role="listitem">
+              <Icon size={16} aria-hidden="true" />
               <span>{name}</span>
             </div>
           ))}
@@ -656,19 +657,24 @@ function BusinessPage() {
         </div>
       </section>
 
-      <section className="business-section faq-section">
+      <section className="business-section faq-section" aria-labelledby="faq-heading">
         <div className="section-heading">
           <span className="section-kicker">FAQ</span>
-          <h2>Answers for common questions before we start</h2>
+          <h2 id="faq-heading">Answers for common questions before we start</h2>
         </div>
-        <div className="faq-list">
+        <div className="faq-list" role="list">
           {faqItems.map((item, index) => (
-            <article className={`faq-item ${activeFaq === index ? "open" : ""}`} key={item.question}>
-              <button type="button" onClick={() => setActiveFaq(activeFaq === index ? -1 : index)}>
+            <article className={`faq-item ${activeFaq === index ? "open" : ""}`} key={item.question} role="listitem">
+              <button
+                type="button"
+                onClick={() => setActiveFaq(activeFaq === index ? -1 : index)}
+                aria-expanded={activeFaq === index}
+                aria-controls={`faq-answer-${index}`}
+              >
                 <span>{item.question}</span>
-                <ChevronDown size={18} />
+                <ChevronDown size={18} aria-hidden="true" />
               </button>
-              <div className="faq-answer">
+              <div className="faq-answer" id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-btn-${index}`}>
                 <p>{item.answer}</p>
               </div>
             </article>

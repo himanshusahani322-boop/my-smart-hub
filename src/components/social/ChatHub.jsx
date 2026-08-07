@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getApp } from "firebase/app";
 import { getFirestore, collection, query, orderBy, onSnapshot, doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { getStorage, ref as storageReference, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+
 import {
   Bell,
   Bookmark,
@@ -18,40 +19,79 @@ import {
   Mic,
   Plus,
   Users,
-  FileHeart,
-  Gift,
 } from "lucide-react";
 import "./ChatHub.css";
 import { getSocialSocket } from "./socialSocket";
+import VoiceVisualizer from './VoiceVisualizer';
+import MediaViewer from './MediaViewer';
+import MessageActions from "./messages/MessageActions";
+import ReplyPreview from "./messages/ReplyPreview";
+import ReactionPicker from "./messages/ReactionPicker";
+import EditHistory from "./messages/EditHistory";
 
 const emojiCategories = [
   {
     title: "Smileys",
-    icons: ["😀", "😂", "🥰", "😎", "🤩", "😍", "😉", "😁", "😇", "🙌"],
+    icons: ["😀", "😂", "🥰", "😎", "🤩", "😍", "😉", "😁", "😇", "🙌", "😅", "🥳", "😜", "🤪", "😴"],
   },
   {
     title: "Activity",
-    icons: ["🔥", "💬", "🎉", "🚀", "✨", "⭐", "⚡", "🎧", "🎯", "🏆"],
+    icons: ["🔥", "💬", "🎉", "🚀", "✨", "⭐", "⚡", "🎧", "🎯", "🏆", "💡", "⚽", "🎵", "🎮", "🏅"],
   },
   {
     title: "Objects",
-    icons: ["📎", "📁", "📷", "🎥", "🎵", "🖼️", "📄", "📦", "📌", "🔒"],
+    icons: ["📎", "📁", "📷", "🎥", "🎵", "🖼️", "📄", "📦", "📌", "🔒", "🧠", "⌚", "🧳", "📱", "💻"],
   },
 ];
 
-const slashCommands = [
-  { command: "/help", description: "Show all available commands" },
-  { command: "/shrug", description: "Append ¯\\_(ツ)_/¯ to your message" },
-  { command: "/giphy", description: "Search for a GIF" },
-  { command: "/remind", description: "Set a reminder" },
+const gifPool = [
+  {
+    id: "gif-aurora",
+    title: "Aurora",
+    src: "https://media.giphy.com/media/3o7aD2saalBwwHnGS4/giphy.gif",
+    tags: ["travel", "night", "fun"],
+  },
+  {
+    id: "gif-celebrate",
+    title: "Celebrate",
+    src: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif",
+    tags: ["party", "celebrate", "confetti"],
+  },
+  {
+    id: "gif-spark",
+    title: "Spark",
+    src: "https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif",
+    tags: ["energy", "spark", "wow"],
+  },
+  {
+    id: "gif-rocket",
+    title: "Rocket",
+    src: "https://media.giphy.com/media/3o6ZtpxSZbQ2zIKPwA/giphy.gif",
+    tags: ["launch", "growth", "rocket"],
+  },
 ];
 
-const hashtags = [
-  { tag: "#product", description: "Product-related discussions" },
-  { tag: "#engineering", description: "Engineering-related discussions" },
-  { tag: "#design", description: "Design-related discussions" },
-  { tag: "#marketing", description: "Marketing-related discussions" },
+const createStickerSvg = (accent, label) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140"><rect width="140" height="140" rx="28" fill="#0f172a"/><circle cx="70" cy="58" r="34" fill="${accent}" opacity="0.9"/><rect x="36" y="98" width="68" height="14" rx="7" fill="#f8fafc" opacity="0.9"/><text x="70" y="118" font-size="18" text-anchor="middle" fill="#f8fafc">${label}</text></svg>`)}`;
+
+const stickerCategories = [
+  {
+    title: "Reactions",
+    stickers: [
+      { id: "sticker-3", title: "Thumbs Up", src: createStickerSvg("#10b981", "👍"), tags: ["approve", "nice"] },
+    ]
+  },
+  {
+    title: "Celebration",
+    stickers: [
+      { id: "sticker-1", title: "Spark", src: createStickerSvg("#8b5cf6", "✨"), tags: ["spark", "fun"] },
+      { id: "sticker-2", title: "Party", src: createStickerSvg("#f59e0b", "🎉"), tags: ["party", "celebrate"] },
+      { id: "sticker-4", title: "Rocket", src: createStickerSvg("#38bdf8", "🚀"), tags: ["launch", "growth"] },
+    ]
+  }
 ];
+
+const defaultReactions = ["❤️", "👍", "😂", "🔥", "🎉", "👏"];
 
 const defaultUsers = [
   {
@@ -267,6 +307,8 @@ const createBaseUser = (profile, currentUser) => ({
 
 const defaultStorageKey = (user) => `smart_hub_chat_${user?.uid || "guest"}`;
 
+const MAX_RECORDING_SECONDS = 120; // 2 minutes
+
 function ChatHub({ currentUser, profile }) {
   const [conversations, setConversations] = useState(() => {
     try {
@@ -284,12 +326,26 @@ function ChatHub({ currentUser, profile }) {
   const [chatSearch, setChatSearch] = useState("");
   const [messageSearch, setMessageSearch] = useState("");
   const [replyTarget, setReplyTarget] = useState(null);
+  const [editMessageId, setEditMessageId] = useState(null);
   const [messageDraft, setMessageDraft] = useState("");
   const [draftAttachments, setDraftAttachments] = useState([]);
   const [recordingState, setRecordingState] = useState("idle");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const [recordedAudio, setRecordedAudio] = useState(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [activeMediaTab, setActiveMediaTab] = useState("emoji");
+  const [emojiSearch, setEmojiSearch] = useState("");
+  const [gifSearch, setGifSearch] = useState("");
+  const [stickerSearch, setStickerSearch] = useState("");
+  const [emojiSkinTone, setEmojiSkinTone] = useState("default");
+  const [recentEmojis, setRecentEmojis] = useState([]);
+  const [emojiUsageCounts, setEmojiUsageCounts] = useState({});
+  const [recentGifs, setRecentGifs] = useState([]);
+  const [recentStickers, setRecentStickers] = useState([]);
+  const [favoriteStickers, setFavoriteStickers] = useState([]);
+  const [giphyGifs, setGiphyGifs] = useState([]);
+  const [, setPickerFocusIndex] = useState(0);
+  const [reactionPopupMessageId, setReactionPopupMessageId] = useState(null);
+  const [recentReactions, setRecentReactions] = useState(defaultReactions.slice(0, 4));
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [groupMembers, setGroupMembers] = useState([defaultUsers[0].id]);
@@ -297,28 +353,30 @@ function ChatHub({ currentUser, profile }) {
   const [menuMessageId, setMenuMessageId] = useState(null);
   const [renameMode, setRenameMode] = useState(false);
   const [renameValue, setRenameValue] = useState("");
+  const searchPanel = "chats";
   const [storageOnline, setStorageOnline] = useState(false);
   const [messageLoading, setMessageLoading] = useState(false);
   const [visibleMessages, setVisibleMessages] = useState(20);
-  const [isSending, setIsSending] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [suggestionType, setSuggestionType] = useState("");
-  const [suggestionQuery, setSuggestionQuery] = useState("");
+  const [voiceUpload, setVoiceUpload] = useState(null);
+  const [audioContext, setAudioContext] = useState(null);
+  const [audioSourceNode, setAudioSourceNode] = useState(null);
+  const [viewingMedia, setViewingMedia] = useState(null);
+  // eslint-disable-next-line no-unused-vars
+  const [showDetailsPanel, setShowDetailsPanel] = useState(false);
+  const [viewingHistoryMessage, setViewingHistoryMessage] = useState(null);
 
   const chatScrollRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const intervalRef = useRef(null);
-  const textareaRef = useRef(null);
-  const MAX_MESSAGE_LENGTH = 2000;
+  const pickerButtonRefs = useRef([]);
+  const chunksRef = useRef([]);
+  
+  const socket = useMemo(() => getSocialSocket(), []);
 
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [messageDraft]);
+const localStream = useRef(null);
 
+const peerConnection = useRef(null);
   const activeChat = useMemo(
     () => conversations.find((conversation) => conversation.id === activeChatId) || conversations[0],
     [activeChatId, conversations]
@@ -326,24 +384,6 @@ function ChatHub({ currentUser, profile }) {
   const storageKey = defaultStorageKey(currentUser);
   const firestoreRef = useRef(null);
   const storageRef = useRef(null);
-
-  // FEATURE: Draft auto-save
-  useEffect(() => {
-    // Load initial draft for the first active chat
-    if (activeChatId) {
-      const draft = localStorage.getItem(`draft_${activeChatId}`);
-      if (draft) {
-        setMessageDraft(draft);
-      }
-    }
-  }, []);
-
-  // FEATURE: Restore unsent draft
-  useEffect(() => {
-    if (activeChatId) {
-      localStorage.setItem(`draft_${activeChatId}`, messageDraft);
-    }
-  }, [messageDraft, activeChatId]);
 
   useEffect(() => {
     const socket = getSocialSocket();
@@ -384,7 +424,7 @@ function ChatHub({ currentUser, profile }) {
               });
               return merged;
             });
-          }
+            }
         },
         (error) => {
           console.warn("Realtime chat unavailable:", error);
@@ -404,6 +444,7 @@ function ChatHub({ currentUser, profile }) {
       storageRef.current = storage;
       setStorageOnline(true);
     } catch (error) {
+      console.warn("Storage init failed:", error);
       setStorageOnline(false);
     }
   }, []);
@@ -417,6 +458,26 @@ function ChatHub({ currentUser, profile }) {
   }, [conversations, storageKey]);
 
   useEffect(() => {
+    const fetchTrendingGifs = async () => {
+      try {
+        const response = await fetch("https://api.giphy.com/v1/gifs/trending?api_key=GIPHY_API_KEY_PLACEHOLDER&limit=25&rating=g");
+        const json = await response.json();
+        const gifs = json.data.map(gif => ({
+            id: gif.id,
+            title: gif.title,
+            src: gif.images.fixed_height.url,
+            tags: gif.title.split(" ").filter(t => t.length > 2)
+        }));
+        setGiphyGifs(gifs);
+      } catch (error) {
+        console.warn("Could not fetch trending GIFs", error);
+      }
+    };
+
+    fetchTrendingGifs();
+  }, []);
+
+  useEffect(() => {
     if (!activeChatId && conversations.length) {
       setActiveChatId(conversations[0].id);
     }
@@ -427,48 +488,17 @@ function ChatHub({ currentUser, profile }) {
     chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
   }, [activeChatId, activeChat.messages.length, messageLoading]);
 
-  // FEATURE: Suggestions and autocomplete
   useEffect(() => {
-    const draft = messageDraft.toLowerCase();
-    const lastWord = draft.split(" ").pop() || "";
-    if (lastWord.startsWith("@")) {
-      setShowSuggestions(true);
-      setSuggestionType("user");
-      setSuggestionQuery(lastWord.slice(1));
-    } else if (lastWord.startsWith("#")) {
-      setShowSuggestions(true);
-      setSuggestionType("hashtag");
-      setSuggestionQuery(lastWord.slice(1));
-    } else if (lastWord.startsWith("/")) {
-      setShowSuggestions(true);
-      setSuggestionType("command");
-      setSuggestionQuery(lastWord.slice(1));
-    } else {
-      setShowSuggestions(false);
-    }
-  }, [messageDraft]);
-
-  const filteredSuggestions = useMemo(() => {
-    if (!showSuggestions) return [];
-    if (suggestionType === "user") {
-      return defaultUsers.filter(user => user.name.toLowerCase().includes(suggestionQuery));
-    }
-    if (suggestionType === "hashtag") {
-      return hashtags.filter(hashtag => hashtag.tag.toLowerCase().includes(suggestionQuery));
-    }
-    if (suggestionType === "command") {
-      return slashCommands.filter(command => command.command.toLowerCase().includes(suggestionQuery));
-    }
-    return [];
-  }, [showSuggestions, suggestionType, suggestionQuery]);
-
-  const handleSuggestionClick = (suggestion) => {
-    const words = messageDraft.split(" ");
-    words.pop();
-    const newDraft = [...words, suggestion].join(" ") + " ";
-    setMessageDraft(newDraft);
-    setShowSuggestions(false);
-  };
+    const timer = setTimeout(() => {
+      setConversations(current =>
+        current.map(chat => ({
+          ...chat,
+          messages: chat.messages.map(msg => ({ ...msg, isNew: false })),
+        }))
+      );
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [conversations]);
 
   const filteredChats = useMemo(() => {
     const queryText = chatSearch.trim().toLowerCase();
@@ -516,6 +546,88 @@ function ChatHub({ currentUser, profile }) {
   const totalUnread = conversations.reduce((sum, conversation) => sum + (conversation.unread || 0), 0);
   const onlineUsers = defaultUsers.filter((user) => user.online);
 
+  const emojiPickerSections = useMemo(() => {
+    const normalizedSearch = emojiSearch.trim().toLowerCase();
+    const recentSection = recentEmojis.length
+      ? [{ title: "Recent", icons: recentEmojis.slice(0, 12) }]
+      : [];
+    const frequentSection = Object.entries(emojiUsageCounts).length
+      ? [
+          {
+            title: "Frequently used",
+            icons: Object.entries(emojiUsageCounts)
+              .sort((left, right) => right[1] - left[1])
+              .slice(0, 12)
+              .map(([emoji]) => emoji),
+          },
+        ]
+      : [];
+
+    const filteredCategories = emojiCategories
+      .map((category) => ({
+        ...category,
+        icons: category.icons.filter((emoji) => !normalizedSearch || emoji.toLowerCase().includes(normalizedSearch)),
+      }))
+      .filter((category) => category.icons.length);
+
+    return [...recentSection, ...frequentSection, ...filteredCategories];
+  }, [emojiSearch, emojiUsageCounts, recentEmojis]);
+
+  const filteredGifs = useMemo(() => {
+    const normalizedSearch = gifSearch.trim().toLowerCase();
+    const recentSection = recentGifs.length ? recentGifs.slice(0, 4) : [];
+    const pool = giphyGifs.length > 0 ? giphyGifs : gifPool; // fallback to gifPool
+    const searchResults = pool.filter((gif) => !normalizedSearch || [gif.title, ...gif.tags].some((value) => value.toLowerCase().includes(normalizedSearch)));
+    return [...recentSection, ...searchResults].filter((gif, index, array) => array.findIndex((item) => item.id === gif.id) === index);
+  }, [gifSearch, recentGifs, giphyGifs]);
+
+  const filteredStickers = useMemo(() => {
+    const normalizedSearch = stickerSearch.trim().toLowerCase();
+    const recentSection = { title: "Recent", stickers: recentStickers.length ? recentStickers.slice(0, 4) : [] };
+    const favoriteSection = { title: "Favorites", stickers: favoriteStickers.length ? favoriteStickers.slice(0, 4) : [] };
+    
+    if (normalizedSearch) {
+      const allStickers = stickerCategories.flatMap(category => category.stickers);
+      const searchResults = allStickers.filter((sticker) => [sticker.title, ...sticker.tags].some((value) => value.toLowerCase().includes(normalizedSearch)));
+      return [{ title: "Search results", stickers: searchResults }];
+    }
+
+    return [recentSection, favoriteSection, ...stickerCategories].filter(section => section.stickers.length > 0);
+  }, [favoriteStickers, recentStickers, stickerSearch]);
+
+  const reactionOptions = useMemo(() => Array.from(new Set([...recentReactions, ...defaultReactions])), [recentReactions]);
+
+  const focusPickerButton = useCallback((nextIndex, totalItems) => {
+    if (!totalItems) return;
+    const safeIndex = (nextIndex + totalItems) % totalItems;
+    setPickerFocusIndex(safeIndex);
+    pickerButtonRefs.current[safeIndex]?.focus();
+  }, []);
+
+  const handlePickerKeyDown = useCallback((event, index, totalItems) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      focusPickerButton(index + 1, totalItems);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      focusPickerButton(index - 1, totalItems);
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusPickerButton(index + 3, totalItems);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusPickerButton(index - 3, totalItems);
+    }
+  }, [focusPickerButton]);
+
+  useEffect(() => {
+    if (!showEmojiPicker) return;
+    setPickerFocusIndex(0);
+    window.setTimeout(() => {
+      pickerButtonRefs.current[0]?.focus();
+    }, 0);
+  }, [activeChatId, activeMediaTab, emojiSearch, gifSearch, stickerSearch, showEmojiPicker]);
+
   const updateConversation = async (updatedConversation) => {
     setConversations((current) =>
       current.map((conversation) => (conversation.id === updatedConversation.id ? updatedConversation : conversation))
@@ -538,15 +650,7 @@ function ChatHub({ currentUser, profile }) {
   };
 
   const handleSelectConversation = (conversationId) => {
-    // Save current draft before switching
-    if (activeChatId) {
-      localStorage.setItem(`draft_${activeChatId}`, messageDraft);
-    }
     setActiveChatId(conversationId);
-    // Load draft for new conversation
-    const draft = localStorage.getItem(`draft_${conversationId}`);
-    setMessageDraft(draft || "");
-
     setConversations((current) =>
       current.map((conversation) =>
         conversation.id === conversationId ? { ...conversation, unread: 0, typing: false } : conversation
@@ -557,31 +661,84 @@ function ChatHub({ currentUser, profile }) {
 
   const handleSendMessage = async (event) => {
     event.preventDefault();
-    if (isSending || (!messageDraft.trim() && !draftAttachments.length && !recordedAudio)) return;
-
-    setIsSending(true);
+    if (!messageDraft.trim() && !draftAttachments.length && !voiceUpload) return;
 
     const existing = activeChat.messages || [];
-    const newMessage = {
-      id: `msg-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      author: "You",
-      text: messageDraft.trim() || "",
-      type: recordedAudio ? "voice" : draftAttachments.length ? draftAttachments[0].type || "file" : "text",
-      fileName: draftAttachments[0]?.fileName || recordedAudio?.fileName || undefined,
-      fileSize: draftAttachments[0]?.fileSize || recordedAudio?.fileSize || undefined,
-      fileUrl: draftAttachments[0]?.remoteUrl || recordedAudio?.previewUrl || draftAttachments[0]?.fileUrl || undefined,
-      attachments: draftAttachments.length ? draftAttachments : [],
-      recordedAudio: recordedAudio ? recordedAudio : null,
-      createdAt: Date.now(),
-      status: "sending",
-      reactions: {},
-      replyTo: replyTarget ? { author: replyTarget.author, text: replyTarget.text || replyTarget.fileName } : null,
-    };
+
+    if (editMessageId) {
+      const nextMessages = existing.map((message) => {
+        if (message.id === editMessageId) {
+          const historyRecord = { text: message.text, editedAt: Date.now() };
+          const updatedHistory = [...(message.editHistory || []), historyRecord];
+          return {
+            ...message,
+            text: messageDraft.trim(),
+            edited: true,
+            editHistory: updatedHistory,
+          };
+        }
+        return message;
+      });
+
+      const nextConversation = {
+        ...activeChat,
+        messages: nextMessages,
+        lastMessage: `Edited: ${messageDraft.trim()}`,
+        unread: 0,
+        updatedAt: Date.now(),
+      };
+
+      updateConversation(nextConversation);
+      getSocialSocket().emit("social:message_edit", { chatId: activeChat.id, messageId: editMessageId, text: messageDraft.trim() });
+      setMessageDraft("");
+      setEditMessageId(null);
+      setMenuMessageId(null);
+      return;
+    }
+
+    let newMessage;
+
+    if (voiceUpload) {
+      if (voiceUpload.state !== 'uploaded') {
+        alert("Please wait for the voice message to finish uploading.");
+        return;
+      }
+      newMessage = {
+        id: `msg-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        author: "You",
+        text: messageDraft.trim() || "",
+        type: "voice",
+        fileName: voiceUpload.fileName,
+        fileSize: voiceUpload.fileSize,
+        fileUrl: voiceUpload.remoteUrl,
+        createdAt: Date.now(),
+        status: "sent",
+        reactions: {},
+        replyTo: replyTarget ? { author: replyTarget.author, text: replyTarget.text || replyTarget.fileName } : null,
+        isNew: true,
+      };
+    } else {
+      newMessage = {
+        id: `msg-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        author: "You",
+        text: messageDraft.trim() || "",
+        type: draftAttachments.length ? draftAttachments[0].type || "file" : "text",
+        fileName: draftAttachments[0]?.fileName || undefined,
+        fileSize: draftAttachments[0]?.fileSize || undefined,
+        fileUrl: draftAttachments[0]?.remoteUrl || draftAttachments[0]?.fileUrl || undefined,
+        attachments: draftAttachments.length ? draftAttachments : [],
+        createdAt: Date.now(),
+        status: "sent",
+        reactions: {},
+        replyTo: replyTarget ? { author: replyTarget.author, text: replyTarget.text || replyTarget.fileName } : null,
+        isNew: true,
+      };
+    }
 
     const nextConversation = {
       ...activeChat,
       messages: [...existing, newMessage],
-      lastMessage: messageDraft.trim() || recordedAudio?.fileName || draftAttachments[0]?.fileName || "Voice note sent",
+      lastMessage: messageDraft.trim() || voiceUpload?.fileName || draftAttachments[0]?.fileName || "Voice note sent",
       unread: 0,
       updatedAt: Date.now(),
     };
@@ -589,43 +746,13 @@ function ChatHub({ currentUser, profile }) {
     updateConversation(nextConversation);
     getSocialSocket().emit("social:message", { chatId: activeChat.id, message: newMessage });
     setMessageDraft("");
-    if (activeChatId) {
-      localStorage.removeItem(`draft_${activeChatId}`);
-    }
     setDraftAttachments([]);
     setReplyTarget(null);
-    setRecordedAudio(null);
+    setEditMessageId(null);
+    setVoiceUpload(null);
     setRecordingState("idle");
     setRecordingSeconds(0);
     setMenuMessageId(null);
-    setIsSending(false);
-  };
-
-  const handlePaste = (event) => {
-    const files = Array.from(event.clipboardData.files || []);
-    if (files.length) {
-      event.preventDefault();
-      handleAttachmentFiles({ target: { files } });
-    }
-  };
-
-  const handleDragOver = (event) => {
-    event.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (event) => {
-    event.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (event) => {
-    event.preventDefault();
-    setIsDragging(false);
-    const files = Array.from(event.dataTransfer.files || []);
-    if (files.length) {
-      handleAttachmentFiles({ target: { files } });
-    }
   };
 
 
@@ -639,7 +766,13 @@ function ChatHub({ currentUser, profile }) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
 
+    const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+
     const attachments = files.map((file) => {
+      if (file.size > MAX_FILE_SIZE) {
+        alert(`File ${file.name} is too large. Maximum size is 25MB.`);
+        return null;
+      }
       const type = fileTypeByMime(file.type);
       const previewUrl = URL.createObjectURL(file);
       const attachment = {
@@ -650,49 +783,273 @@ function ChatHub({ currentUser, profile }) {
         fileSize: file.size,
         fileUrl: previewUrl,
         remoteUrl: null,
-        state: storageOnline ? "uploading" : "local",
+        state: "pending",
+        progress: 0,
+        error: null,
+        task: null,
       };
-      if (storageOnline) {
-        uploadAttachment(attachment);
-      }
       return attachment;
-    });
+    }).filter(Boolean);
     setDraftAttachments((current) => [...current, ...attachments]);
     event.target.value = null;
   };
 
-  const uploadAttachment = async (attachment) => {
-    if (!storageRef.current) return;
+  const updateAttachmentState = (id, updates) => {
+    setDraftAttachments(current =>
+      current.map(att => (att.id === id ? { ...att, ...updates } : att))
+    );
+  };
+
+  const uploadAttachment = useCallback((attachment) => {
+    if (!storageRef.current || attachment.state === 'uploading') return;
+
+    updateAttachmentState(attachment.id, { state: 'uploading', error: null });
+
     const storageKey = `social-uploads/${currentUser?.uid || "guest"}/${Date.now()}-${attachment.fileName}`;
     const uploadTask = uploadBytesResumable(storageReference(storageRef.current, storageKey), attachment.file);
+
+    updateAttachmentState(attachment.id, { task: uploadTask });
+
     uploadTask.on(
       "state_changed",
-      () => {},
+      (snapshot) => {
+        const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        updateAttachmentState(attachment.id, { progress });
+      },
       (error) => {
         console.warn("Attachment upload failed", error);
-        setDraftAttachments((current) =>
-          current.map((item) => (item.id === attachment.id ? { ...item, state: "failed" } : item))
-        );
+        if (error.code !== 'storage/canceled') {
+          updateAttachmentState(attachment.id, { state: 'failed', error: error.message });
+        }
       },
       async () => {
         try {
           const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setDraftAttachments((current) =>
-            current.map((item) => (item.id === attachment.id ? { ...item, remoteUrl: url, state: "uploaded" } : item))
-          );
+          updateAttachmentState(attachment.id, { remoteUrl: url, state: 'uploaded', progress: 100 });
         } catch (uploadError) {
           console.warn("Unable to resolve storage download URL", uploadError);
-          setDraftAttachments((current) =>
-            current.map((item) => (item.id === attachment.id ? { ...item, state: "failed" } : item))
-          );
+          updateAttachmentState(attachment.id, { state: 'failed', error: uploadError.message });
         }
       }
     );
+  }, [currentUser?.uid]);
+
+  const uploadVoiceMessage = useCallback((voiceMessage) => {
+    if (!storageRef.current || voiceMessage.state === 'uploading') return;
+
+    setVoiceUpload(current => ({ ...current, state: 'uploading', error: null }));
+
+    const storageKey = `social-uploads/${currentUser?.uid || "guest"}/${Date.now()}-${voiceMessage.fileName}`;
+    const uploadTask = uploadBytesResumable(storageReference(storageRef.current, storageKey), voiceMessage.blob);
+
+    setVoiceUpload(current => ({ ...current, task: uploadTask }));
+
+    uploadTask.on(
+      "state_changed",
+      (snapshot) => {
+        const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        setVoiceUpload(current => ({ ...current, progress }));
+      },
+      (error) => {
+        console.warn("Voice message upload failed", error);
+        if (error.code !== 'storage/canceled') {
+          setVoiceUpload(current => ({ ...current, state: 'failed', error: error.message }));
+        }
+      },
+      async () => {
+        try {
+          const url = await getDownloadURL(uploadTask.snapshot.ref);
+          setVoiceUpload(current => ({ ...current, remoteUrl: url, state: 'uploaded', progress: 100 }));
+        } catch (uploadError) {
+          console.warn("Unable to resolve storage download URL", uploadError);
+          setVoiceUpload(current => ({ ...current, state: 'failed', error: uploadError.message }));
+        }
+      }
+    );
+  }, [currentUser?.uid]);
+
+  useEffect(() => {
+    const pendingAttachments = draftAttachments.filter(att => att.state === 'pending');
+    if (pendingAttachments.length > 0 && storageOnline) {
+      pendingAttachments.forEach((attachment) => {
+        if (attachment.state !== "uploading") {
+          uploadAttachment(attachment);
+        }
+      });
+    }
+  }, [draftAttachments, storageOnline, uploadAttachment]);
+
+  useEffect(() => {
+    if (voiceUpload && voiceUpload.state === 'pending' && storageOnline) {
+      uploadVoiceMessage(voiceUpload);
+    }
+  }, [voiceUpload, storageOnline, uploadVoiceMessage]);
+
+  const handleCancelVoiceUpload = () => {
+    if (voiceUpload && voiceUpload.task) {
+      voiceUpload.task.cancel();
+    }
+    setVoiceUpload(null);
+  };
+
+  const handleRetryVoiceUpload = () => {
+    if (voiceUpload) {
+      const newVoiceUpload = {
+        ...voiceUpload,
+        state: "pending",
+        progress: 0,
+        error: null,
+        task: null,
+      };
+      setVoiceUpload(newVoiceUpload);
+    }
+  };
+
+  const handleCancelUpload = (attachmentId) => {
+    const attachment = draftAttachments.find(att => att.id === attachmentId);
+    if (attachment && attachment.task) {
+      attachment.task.cancel();
+      updateAttachmentState(attachmentId, { state: 'cancelled' });
+    } else {
+       setDraftAttachments(current => current.filter(att => att.id !== attachmentId));
+    }
+  };
+
+  const handleRetryUpload = (attachmentId) => {
+    const attachment = draftAttachments.find(att => att.id === attachmentId);
+    if (attachment) {
+      const newAttachment = {
+          ...attachment,
+          state: "pending",
+          progress: 0,
+          error: null,
+          task: null,
+      };
+      setDraftAttachments(current => current.map(att => att.id === attachmentId ? newAttachment : att));
+    }
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = Array.from(e.dataTransfer.files || []);
+    if (!files.length) return;
+
+    const event = { target: { files: e.dataTransfer.files } };
+    handleAttachmentFiles(event);
+  };
+
+  const handlePaste = (e) => {
+    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+    let files = [];
+    for (let index in items) {
+        const item = items[index];
+        if (item.kind === 'file') {
+            const blob = item.getAsFile();
+            files.push(blob);
+        }
+    }
+    if (files.length > 0) {
+        const event = { target: { files: files } };
+        handleAttachmentFiles(event);
+    }
+  };
+
+  const applySkinTone = (emoji, tone) => {
+    if (!tone || tone === "default") return emoji;
+    const toneMap = {
+      light: { "👍": "👍🏻", "👋": "👋🏻", "✋": "✋🏻", "👌": "👌🏻", "👎": "👎🏻", "✌️": "✌🏻", "🙏": "🙏🏻" },
+      medium: { "👍": "👍🏽", "👋": "👋🏽", "✋": "✋🏽", "👌": "👌🏽", "👎": "👎🏽", "✌️": "✌🏽", "🙏": "🙏🏽" },
+      dark: { "👍": "👍🏿", "👋": "👋🏿", "✋": "✋🏿", "👌": "👌🏿", "👎": "👎🏿", "✌️": "✌🏿", "🙏": "🙏🏿" },
+    };
+    return toneMap[tone]?.[emoji] || emoji;
   };
 
   const handleEmojiInsert = (emoji) => {
-    setMessageDraft((current) => `${current}${emoji}`);
+    const renderedEmoji = applySkinTone(emoji, emojiSkinTone);
+    setMessageDraft((current) => `${current}${renderedEmoji}`);
+    setRecentEmojis((current) => [renderedEmoji, ...current.filter((item) => item !== renderedEmoji)].slice(0, 12));
+    setEmojiUsageCounts((current) => ({ ...current, [renderedEmoji]: (current[renderedEmoji] || 0) + 1 }));
     setShowEmojiPicker(false);
+  };
+
+  const sendMediaMessage = (media, type) => {
+    const existing = activeChat.messages || [];
+    const newMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      author: "You",
+      text: "",
+      type,
+      fileName: media.title || media.fileName || "media",
+      fileUrl: media.src,
+      createdAt: Date.now(),
+      status: "sent",
+      reactions: {},
+      isAnimated: type === "gif",
+      isNew: true,
+    };
+
+    const nextConversation = {
+      ...activeChat,
+      messages: [...existing, newMessage],
+      lastMessage: type === "gif" ? `Sent a GIF: ${media.title}` : type === "sticker" ? `Sent a sticker: ${media.title}` : "Shared media",
+      unread: 0,
+      updatedAt: Date.now(),
+    };
+
+    updateConversation(nextConversation);
+    getSocialSocket().emit("social:message", { chatId: activeChat.id, message: newMessage });
+    setShowEmojiPicker(false);
+    setMessageDraft("");
+    if (type === "gif") {
+      setRecentGifs((current) => [media, ...current.filter((item) => item.id !== media.id)].slice(0, 6));
+    }
+    if (type === "sticker") {
+      setRecentStickers((current) => [media, ...current.filter((item) => item.id !== media.id)].slice(0, 6));
+    }
+  };
+
+  const handleReactToMessage = (messageId, emoji) => {
+    const targetMessage = activeChat.messages.find((message) => message.id === messageId);
+    if (!targetMessage) return;
+
+    const nextReactions = { ...(targetMessage.reactions || {}) };
+    if (nextReactions[emoji]) {
+      if (nextReactions[emoji] <= 1) {
+        delete nextReactions[emoji];
+      } else {
+        nextReactions[emoji] = nextReactions[emoji] - 1;
+      }
+    } else {
+      nextReactions[emoji] = 1;
+    }
+
+    const nextMessages = (activeChat.messages || []).map((message) =>
+      message.id === messageId ? { ...message, reactions: nextReactions } : message
+    );
+    const updatedConversation = { ...activeChat, messages: nextMessages, updatedAt: Date.now() };
+    updateConversation(updatedConversation);
+    setRecentReactions((current) => [emoji, ...current.filter((item) => item !== emoji)].slice(0, 6));
+    setReactionPopupMessageId(messageId);
   };
 
   const handleCreateGroup = () => {
@@ -735,25 +1092,68 @@ function ChatHub({ currentUser, profile }) {
   const handleMessageAction = (messageId, action) => {
     const currentMessages = activeChat.messages || [];
     let nextMessages = [...currentMessages];
+    const message = currentMessages.find((msg) => msg.id === messageId);
+    if (!message) return;
+
     if (action === "delete") {
-      nextMessages = currentMessages.filter((message) => message.id !== messageId);
+      if (message.author !== "You") {
+        alert("Only the sender can delete this message.");
+        return;
+      }
+      if (window.confirm("Are you sure you want to delete this message for everyone?")) {
+        nextMessages = currentMessages.map((msg) =>
+          msg.id === messageId
+            ? {
+                ...msg,
+                text: "This message was deleted",
+                type: "text",
+                deleted: true,
+                fileUrl: null,
+                fileName: null,
+                fileSize: null,
+                attachments: [],
+              }
+            : msg
+        );
+        const updated = { ...activeChat, messages: nextMessages, lastMessage: "This message was deleted", updatedAt: Date.now() };
+        updateConversation(updated);
+        getSocialSocket().emit("social:message_delete", { chatId: activeChat.id, messageId });
+      }
+      setMenuMessageId(null);
+      return;
     } else if (action === "edit") {
-      const message = currentMessages.find((message) => message.id === messageId);
+      if (message.author !== "You") {
+        alert("Only the sender can edit this message.");
+        return;
+      }
+      setEditMessageId(messageId);
       setMessageDraft(message?.text || "");
       setMenuMessageId(null);
       return;
     } else if (action === "reply") {
-      const message = currentMessages.find((message) => message.id === messageId);
       setReplyTarget(message);
       setMenuMessageId(null);
       return;
     } else if (action === "copy") {
-      navigator.clipboard.writeText(currentMessages.find((message) => message.id === messageId)?.text || "");
+      const timeStr = formatTime(message.createdAt);
+      navigator.clipboard.writeText(`${message.text || ""}\n${timeStr}`);
       setMenuMessageId(null);
       return;
+    } else if (action === "translate") {
+      if (message.translatedText) {
+        nextMessages = currentMessages.map((msg) =>
+          msg.id === messageId ? { ...msg, showTranslation: !msg.showTranslation } : msg
+        );
+      } else {
+        // Keep API Integration ready - simulated translation
+        const simulatedTranslation = `[Translated] ${message.text}`;
+        nextMessages = currentMessages.map((msg) =>
+          msg.id === messageId ? { ...msg, translatedText: simulatedTranslation, showTranslation: true } : msg
+        );
+      }
     } else if (action === "pin") {
-      nextMessages = currentMessages.map((message) =>
-        message.id === messageId ? { ...message, pinned: !message.pinned } : message
+      nextMessages = currentMessages.map((msg) =>
+        msg.id === messageId ? { ...msg, pinned: !msg.pinned } : msg
       );
     }
     const updated = { ...activeChat, messages: nextMessages, updatedAt: Date.now() };
@@ -775,25 +1175,141 @@ function ChatHub({ currentUser, profile }) {
     setRenameMode(false);
   };
 
+const startVoiceCall = async () => {
+  try {
+    const roomId = activeChat.id;
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: false,
+    });
+
+    localStream.current = stream;
+
+    peerConnection.current = new RTCPeerConnection({
+      iceServers: [
+        {
+          urls: "stun:stun.l.google.com:19302",
+        },
+      ],
+    });
+
+    stream.getTracks().forEach(track => {
+      peerConnection.current.addTrack(track, stream);
+    });
+
+    socket.emit("join-call", roomId);
+
+    peerConnection.current.onicecandidate = (event) => {
+      if (event.candidate) {
+        socket.emit("ice-candidate", {
+          roomId,
+          candidate: event.candidate,
+        });
+      }
+    };
+
+    const offer = await peerConnection.current.createOffer();
+
+    await peerConnection.current.setLocalDescription(offer);
+
+    socket.emit("offer", {
+      roomId,
+      offer,
+    });
+
+    alert("Calling...");
+  } catch (err) {
+    console.error(err);
+  }
+};
+useEffect(() => {
+
+    socket.on("offer", async ({ roomId, offer }) => {
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: false
+        });
+
+        localStream.current = stream;
+
+        peerConnection.current = new RTCPeerConnection({
+            iceServers: [
+                {
+                    urls: "stun:stun.l.google.com:19302"
+                }
+            ]
+        });
+
+        stream.getTracks().forEach(track => {
+            peerConnection.current.addTrack(track, stream);
+        });
+
+        await peerConnection.current.setRemoteDescription(
+            new RTCSessionDescription(offer)
+        );
+
+        const answer = await peerConnection.current.createAnswer();
+
+        await peerConnection.current.setLocalDescription(answer);
+
+        socket.emit("answer", {
+            roomId,
+            answer
+        });
+
+    });
+
+    socket.on("answer", async ({ answer }) => {
+        await peerConnection.current.setRemoteDescription(
+            new RTCSessionDescription(answer)
+        );
+    });
+
+    socket.on("ice-candidate", async ({ candidate }) => {
+        if (candidate) {
+            await peerConnection.current.addIceCandidate(
+                new RTCIceCandidate(candidate)
+            );
+        }
+    });
+
+    return () => {
+        socket.off("offer");
+        socket.off("answer");
+        socket.off("ice-candidate");
+    };
+
+}, [socket]);
+
+
+
   const handleStartRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const context = new (window.AudioContext || window.webkitAudioContext)();
+      const source = context.createMediaStreamSource(stream);
+      setAudioContext(context);
+      setAudioSourceNode(source);
+
       const recorder = new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
-      const chunks = [];
-      recorder.ondataavailable = (event) => chunks.push(event.data);
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "audio/webm" });
-        const previewUrl = URL.createObjectURL(blob);
-        setRecordedAudio({ blob, previewUrl, fileName: "voice-message.webm", fileSize: blob.size });
-        stream.getTracks().forEach((track) => track.stop());
-      };
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => chunksRef.current.push(event.data);
+      
       recorder.start();
       setRecordingState("recording");
       setRecordingSeconds(0);
       intervalRef.current = window.setInterval(() => {
-        setRecordingSeconds((seconds) => seconds + 1);
+        setRecordingSeconds((seconds) => {
+          if (seconds + 1 >= MAX_RECORDING_SECONDS) {
+            handleStopRecording();
+            return seconds;
+          }
+          return seconds + 1;
+        });
       }, 1000);
     } catch (error) {
       console.warn("Unable to start voice recording", error);
@@ -823,21 +1339,55 @@ function ChatHub({ currentUser, profile }) {
   const handleStopRecording = () => {
     const recorder = mediaRecorderRef.current;
     if (!recorder) return;
+    
+    recorder.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+      const newVoiceUpload = {
+        id: `voice-${Date.now()}`,
+        blob,
+        fileName: "voice-message.webm",
+        fileSize: blob.size,
+        previewUrl: URL.createObjectURL(blob),
+        state: "pending",
+        progress: 0,
+        error: null,
+        task: null,
+      };
+      setVoiceUpload(newVoiceUpload);
+      recorder.stream.getTracks().forEach((track) => track.stop());
+      if (audioContext) {
+        audioContext.close();
+        setAudioContext(null);
+        setAudioSourceNode(null);
+      }
+    };
+
     recorder.stop();
     setRecordingState("finalizing");
     window.clearInterval(intervalRef.current);
-    setTimeout(() => {
-      setRecordingState("idle");
-    }, 200);
   };
 
   const handleCancelRecording = () => {
     const recorder = mediaRecorderRef.current;
     if (recorder?.state !== "inactive") recorder.stop();
-    setRecordedAudio(null);
+    setVoiceUpload(null);
     setRecordingState("idle");
     setRecordingSeconds(0);
     window.clearInterval(intervalRef.current);
+    if (audioContext) {
+      audioContext.close();
+      setAudioContext(null);
+      setAudioSourceNode(null);
+    }
+  };
+
+  const handleViewMedia = (media) => {
+    const mediaItems = activeChat.messages.filter(m => m.type === 'image' || m.type === 'video' || m.type === 'pdf');
+    const mediaIndex = mediaItems.findIndex(m => m.id === media.id);
+    setViewingMedia({
+      items: mediaItems,
+      index: mediaIndex,
+    });
   };
 
   const handleLoadMore = () => {
@@ -892,7 +1442,7 @@ function ChatHub({ currentUser, profile }) {
           </div>
         </div>
 
-        <div className="chat-hub-grid">
+        <div className={`chat-hub-grid ${!showDetailsPanel ? "no-details" : ""}`}>
           <aside className="chat-hub-sidebar">
             <div className="sidebar-search">
               <Search size={18} />
@@ -996,9 +1546,13 @@ function ChatHub({ currentUser, profile }) {
                   <button type="button" className="ghost-btn small">
                     <Video size={14} /> Video
                   </button>
-                  <button type="button" className="ghost-btn small">
-                    <Mic size={14} /> Voice
-                  </button>
+                  <button
+    className="ghost-btn small"
+    onClick={startVoiceCall}
+>
+    <Mic size={16}/>
+    Voice Call
+</button>
                 </div>
               </div>
 
@@ -1017,7 +1571,15 @@ function ChatHub({ currentUser, profile }) {
               ) : null}
             </div>
 
-            <div className="chat-window-shell">
+            <div 
+              className={`chat-window-shell ${isDragging ? 'is-dragging' : ''}`}
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragEnter={handleDragEnter}
+              onDragLeave={handleDragLeave}
+              onPaste={handlePaste}
+              tabIndex="0"
+            >
               {activeChat.messages.length > visibleMessageSlice.length ? (
                 <button type="button" className="load-more-btn" onClick={handleLoadMore}>
                   Load earlier messages
@@ -1036,101 +1598,144 @@ function ChatHub({ currentUser, profile }) {
                   ) : (
                     <article
                       key={item.id}
-                      className={`chat-message ${item.author === "You" ? "outgoing" : "incoming"}`}
+                      className={`chat-message ${item.author === "You" ? "outgoing" : "incoming"} ${item.isNew ? "new-message" : ""}`}
+                      onDoubleClick={!item.deleted ? () => handleReactToMessage(item.id, "❤️") : undefined}
                     >
                       <div className="message-header">
                         <strong>{item.author}</strong>
-                        <div className="message-time">{formatTime(item.createdAt)}</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {item.edited ? <span className="edited-badge" style={{ fontSize: "0.75rem", opacity: 0.6, background: "rgba(255,255,255,0.1)", padding: "2px 6px", borderRadius: "4px" }}>edited</span> : null}
+                          <div className="message-time">{formatTime(item.createdAt)}</div>
+                        </div>
                       </div>
-                      {item.replyTo ? (
-                        <div className="reply-card">
-                          <span>{item.replyTo.author}</span>
-                          <p>{item.replyTo.text}</p>
-                        </div>
-                      ) : null}
-                      {item.type === "text" ? (
-                        <p>{item.text}</p>
-                      ) : item.type === "image" ? (
-                        <img className="message-media" src={item.fileUrl} alt={item.fileName} />
-                      ) : item.type === "video" ? (
-                        <video className="message-media" controls src={item.fileUrl} />
-                      ) : item.type === "voice" ? (
-                        <div className="voice-message-card">
-                          <div className="voice-wave" aria-hidden="true">
-                            <span />
-                            <span />
-                            <span />
-                            <span />
-                          </div>
-                          <audio controls src={item.fileUrl} />
-                        </div>
+                      
+                      {item.deleted ? (
+                        <p style={{ fontStyle: "italic", opacity: 0.6, margin: "6px 0" }}>This message was deleted</p>
                       ) : (
-                        <div className="file-message-card">
-                          <FileText size={18} />
-                          <div>
-                            <strong>{item.fileName}</strong>
-                            <span>{fileSizeLabel(item.fileSize || 0)}</span>
+                        <>
+                          {item.replyTo ? (
+                            <div className="reply-card">
+                              <span>{item.replyTo.author}</span>
+                              <p>{item.replyTo.text}</p>
+                            </div>
+                          ) : null}
+                          {item.type === "text" ? (
+                            <p>{item.text}</p>
+                          ) : item.type === "image" || item.type === "gif" || item.type === "sticker" ? (
+                            <div className={`message-media-card ${item.type === "gif" ? "gif-card" : item.type === "sticker" ? "sticker-card" : ""}`} onClick={() => handleViewMedia(item)}>
+                              <img className="message-media" src={item.fileUrl} alt={item.fileName} style={{cursor: 'pointer'}} />
+                              {item.type === "gif" ? <span className="media-badge">GIF</span> : null}
+                              {item.type === "sticker" ? <span className="media-badge">Sticker</span> : null}
+                            </div>
+                          ) : item.type === "video" ? (
+                            <video className="message-media" controls src={item.fileUrl} onClick={() => handleViewMedia(item)} style={{cursor: 'pointer'}} />
+                          ) : item.type === "voice" ? (
+                            <div className="voice-message-card">
+                              <div className="voice-wave" aria-hidden="true">
+                                <span />
+                                <span />
+                                <span />
+                                <span />
+                              </div>
+                              <audio controls src={item.fileUrl} />
+                            </div>
+                          ) : (
+                            <div className="file-message-card">
+                              <FileText size={18} />
+                              <div>
+                                <strong>{item.fileName}</strong>
+                                <span>{fileSizeLabel(item.fileSize || 0)}</span>
+                              </div>
+                              {item.fileUrl ? (
+                                <a href={item.fileUrl} target="_blank" rel="noreferrer" className="download-link">
+                                  Download
+                                </a>
+                              ) : null}
+                            </div>
+                          )}
+                          {item.showTranslation && item.translatedText ? (
+                            <div className="message-translation" style={{ fontSize: "0.9rem", fontStyle: "italic", opacity: 0.8, marginTop: "6px", display: "flex", alignItems: "center", gap: "4px" }}>
+                              <span>🌐</span>
+                              <span>{item.translatedText}</span>
+                            </div>
+                          ) : null}
+                        </>
+                      )}
+                      
+                      {!item.deleted && (
+                        <div className="message-reaction-panel">
+                          <div className="reaction-strip">
+                            {reactionOptions.slice(0, 4).map((emoji) => (
+                              <button type="button" className="reaction-chip" key={`${item.id}-${emoji}`} onClick={() => handleReactToMessage(item.id, emoji)}>
+                                {emoji}
+                              </button>
+                            ))}
+                            <button type="button" className="reaction-chip reaction-more" onClick={() => setReactionPopupMessageId((current) => current === item.id ? null : item.id)}>
+                              +
+                            </button>
                           </div>
-                          {item.fileUrl ? (
-                            <a href={item.fileUrl} target="_blank" rel="noreferrer" className="download-link">
-                              Download
-                            </a>
+                          {Object.entries(item.reactions || {}).length ? (
+                            <div className="reaction-summary">
+                              {Object.entries(item.reactions).map(([emoji, data]) => {
+                                const count = Array.isArray(data) ? data.length : (typeof data === "number" ? data : 0);
+                                if (count === 0) return null;
+                                return (
+                                  <button type="button" className="reaction-pill" key={`${item.id}-${emoji}`} onClick={() => handleReactToMessage(item.id, emoji)}>
+                                    {emoji} {count}
+                                  </button>
+                                );
+                              })}
+                              <button type="button" className="reaction-pill" onClick={() => setReactionPopupMessageId((current) => current === item.id ? null : item.id)}>
+                                +
+                              </button>
+                            </div>
+                          ) : null}
+                          {reactionPopupMessageId === item.id ? (
+                            <ReactionPicker
+                              onSelectReaction={(emoji) => handleReactToMessage(item.id, emoji)}
+                              onClose={() => setReactionPopupMessageId(null)}
+                            />
                           ) : null}
                         </div>
                       )}
-                      <div className="message-meta-row">
-                        {item.author === "You" ? <span className="status-pill">{item.status}</span> : null}
-                        <div className="message-actions">
-                          <button type="button" onClick={() => setMenuMessageId(item.id)} aria-label="Open message actions">
-                            <MoreHorizontal size={14} />
-                          </button>
-                          {menuMessageId === item.id ? (
-                            <div className="message-action-menu">
-                              <button type="button" onClick={() => handleMessageAction(item.id, "reply")}>Reply</button>
-                              <button type="button" onClick={() => handleMessageAction(item.id, "edit")}>Edit</button>
-                              <button type="button" onClick={() => handleMessageAction(item.id, "copy")}>Copy</button>
-                              <button type="button" onClick={() => handleMessageAction(item.id, "pin")}>Pin</button>
-                              <button type="button" onClick={() => handleMessageAction(item.id, "delete")}>Delete</button>
-                            </div>
-                          ) : null}
+                      
+                      {!item.deleted && (
+                        <div className="message-meta-row">
+                          {item.author === "You" ? <span className="status-pill">{item.status}</span> : null}
+                          <div className="message-actions">
+                            <button type="button" onClick={() => setMenuMessageId((current) => current === item.id ? null : item.id)} aria-label="Open message actions">
+                              <MoreHorizontal size={14} />
+                            </button>
+                            {menuMessageId === item.id ? (
+                              <MessageActions
+                                message={item}
+                                currentUserId={currentUser?.uid || profile?.id || "guest"}
+                                onReact={(emoji) => handleReactToMessage(item.id, emoji)}
+                                onReply={() => handleMessageAction(item.id, "reply")}
+                                onEdit={() => handleMessageAction(item.id, "edit")}
+                                onDelete={() => handleMessageAction(item.id, "delete")}
+                                onCopy={() => handleMessageAction(item.id, "copy")}
+                                onTranslate={() => handleMessageAction(item.id, "translate")}
+                                onShowHistory={() => setViewingHistoryMessage(item)}
+                                onClose={() => setMenuMessageId(null)}
+                              />
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </article>
                   )
                 )}
                 {messageLoading ? <div className="loading-label">Loading messages...</div> : null}
               </div>
 
-              <form
-                className={`chat-input-group ${isDragging ? "dragging" : ""}`}
-                onSubmit={handleSendMessage}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-              >
-                {showSuggestions && filteredSuggestions.length > 0 && (
-                  <div id="suggestions-popup" role="listbox" className="suggestions-popup">
-                    {filteredSuggestions.map((item, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        role="option"
-                        aria-selected={index === 0}
-                        className="suggestion-item"
-                        onClick={() => handleSuggestionClick(item.username || item.tag || item.command)}
-                      >
-                        {item.name || item.tag || item.command}
-                        <span className="suggestion-description">{item.title || item.description}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {isDragging && <div className="drag-overlay">Drop files to attach</div>}
-                {replyTarget ? (
+              <form className="chat-input-group" onSubmit={handleSendMessage}>
+                <ReplyPreview replyTarget={replyTarget} onCancel={() => setReplyTarget(null)} />
+                {editMessageId ? (
                   <div className="reply-preview">
-                    <span>Replying to {replyTarget.author}</span>
-                    <p>{replyTarget.text || replyTarget.fileName}</p>
-                    <button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply">Cancel</button>
+                    <span>Editing message</span>
+                    <p>{activeChat.messages.find((m) => m.id === editMessageId)?.text}</p>
+                    <button type="button" onClick={() => { setEditMessageId(null); setMessageDraft(""); }} aria-label="Cancel edit">Cancel</button>
                   </div>
                 ) : null}
                 {draftAttachments.length ? (
@@ -1139,55 +1744,88 @@ function ChatHub({ currentUser, profile }) {
                       <div className="attachment-chip" key={attachment.id}>
                         <div>
                           <strong>{attachment.fileName}</strong>
-                          <span>{fileSizeLabel(attachment.fileSize)}</span>
+                          <span>
+                            {fileSizeLabel(attachment.fileSize)}
+                            {attachment.state === 'uploading' && ` - ${attachment.progress}%`}
+                            {attachment.state === 'failed' && ` - Failed`}
+                            {attachment.state === 'cancelled' && ` - Cancelled`}
+                          </span>
+                          {attachment.state === 'uploading' && (
+                            <div className="progress-bar"><div style={{ width: `${attachment.progress}%` }}></div></div>
+                          )}
+                          {attachment.state === 'failed' && <span className="error-text">{attachment.error}</span>}
                         </div>
-                        <button type="button" onClick={() => setDraftAttachments((current) => current.filter((item) => item.id !== attachment.id))}>
-                          ×
-                        </button>
+                        {attachment.state === 'uploading' && (
+                          <button type="button" onClick={() => handleCancelUpload(attachment.id)} aria-label="Cancel upload">
+                            ×
+                          </button>
+                        )}
+                        {attachment.state === 'failed' && (
+                          <button type="button" onClick={() => handleRetryUpload(attachment.id)} aria-label="Retry upload">
+                            Retry
+                          </button>
+                        )}
+                        {(attachment.state !== 'uploading' && attachment.state !== 'failed') && (
+                           <button type="button" onClick={() => handleCancelUpload(attachment.id)} aria-label="Remove attachment">
+                           ×
+                         </button>
+                        )}
                       </div>
                     ))}
                   </div>
                 ) : null}
-                {recordedAudio ? (
-                  <div className="voice-preview">
-                    <strong>Voice note ready</strong>
-                    <audio controls src={recordedAudio.previewUrl} />
-                    <button type="button" onClick={() => setRecordedAudio(null)}>Remove</button>
+                {voiceUpload ? (
+                  <div className="attachment-strip">
+                    <div className="attachment-chip">
+                      <div>
+                        <strong>{voiceUpload.fileName}</strong>
+                        <span>
+                          {fileSizeLabel(voiceUpload.fileSize)}
+                          {voiceUpload.state === 'uploading' && ` - ${voiceUpload.progress}%`}
+                          {voiceUpload.state === 'failed' && ` - Failed`}
+                          {voiceUpload.state === 'cancelled' && ` - Cancelled`}
+                        </span>
+                        {voiceUpload.state === 'uploading' && (
+                          <div className="progress-bar"><div style={{ width: `${voiceUpload.progress}%` }}></div></div>
+                        )}
+                        {voiceUpload.state === 'failed' && <span className="error-text">{voiceUpload.error}</span>}
+                      </div>
+                      {voiceUpload.state === 'uploading' && (
+                        <button type="button" onClick={handleCancelVoiceUpload} aria-label="Cancel upload">
+                          ×
+                        </button>
+                      )}
+                      {voiceUpload.state === 'failed' && (
+                        <button type="button" onClick={handleRetryVoiceUpload} aria-label="Retry upload">
+                          Retry
+                        </button>
+                      )}
+                      {(voiceUpload.state !== 'uploading' && voiceUpload.state !== 'failed') && (
+                         <button type="button" onClick={handleCancelVoiceUpload} aria-label="Remove attachment">
+                         ×
+                       </button>
+                      )}
+                    </div>
                   </div>
                 ) : null}
                 <div className="input-toolbar">
                   <button type="button" className="icon-btn" onClick={() => setShowEmojiPicker((current) => !current)} aria-label="Open emoji picker">
                     <Smile size={18} />
                   </button>
-                  {/* FEATURE: Auto-resizing textarea */}
                   <textarea
-                    ref={textareaRef}
                     value={messageDraft}
                     onChange={(event) => setMessageDraft(event.target.value)}
-                    placeholder="Say hello…"
-                    rows={1}
-                    maxLength={MAX_MESSAGE_LENGTH}
-                    aria-label="Message input"
-                    aria-controls="suggestions-popup"
-                    aria-expanded={showSuggestions}
-                    disabled={isSending}
-                    onPaste={handlePaste}
+                    placeholder={editMessageId ? "Edit message..." : "Say hello..."}
+                    rows={2}
+                    aria-label="Message draft"
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" && (event.metaKey || event.ctrlKey || !event.shiftKey)) {
+                      if (event.key === "Enter" && !event.shiftKey) {
                         event.preventDefault();
                         handleSendMessage(event);
                       }
                     }}
                   />
                   <div className="toolbar-right">
-                    {/* FEATURE: GIF picker integration hook */}
-                    <button type="button" className="icon-btn" aria-label="Open GIF picker" onClick={() => alert("GIF picker not implemented")}>
-                      <Gift size={18} />
-                    </button>
-                    {/* FEATURE: Sticker picker integration hook */}
-                    <button type="button" className="icon-btn" aria-label="Open Sticker picker" onClick={() => alert("Sticker picker not implemented")}>
-                      <FileHeart size={18} />
-                    </button>
                     <label className="icon-btn upload-btn" aria-label="Upload image">
                       <ImagePlus size={18} />
                       <input type="file" accept="image/png,image/jpeg,image/jpg,image/gif" multiple onChange={handleAttachmentFiles} />
@@ -1199,21 +1837,23 @@ function ChatHub({ currentUser, profile }) {
                     <button type="button" className="icon-btn" onClick={recordingState === "recording" ? handlePauseRecording : handleStartRecording} aria-label="Record voice message">
                       <Mic size={18} />
                     </button>
-                    {/* FEATURE: Smart send button state */}
-                    <button type="submit" className="send-btn" disabled={isSending || (!messageDraft.trim() && !draftAttachments.length && !recordedAudio)}>
-                      {isSending ? <div className="loader" /> : <Send size={18} />}
+                    <button type="submit" className="send-btn">
+                      <Send size={18} />
                     </button>
                   </div>
                 </div>
-                <div className="input-footer">
-                    {/* FEATURE: Character counter */}
-                    <div className="char-counter" aria-live="polite" aria-atomic="true">{messageDraft.length} / {MAX_MESSAGE_LENGTH}</div>
-                </div>
                 <div className="recording-controls">
-                  {recordingState !== "idle" ? (
+                  {recordingState !== "idle" && recordingState !== "finalizing" ? (
                     <div className="recording-status">
                       <span className="recording-badge" />
                       <span>{recordingState === "paused" ? "Paused" : "Recording"} • {recordingSeconds}s</span>
+                      {audioContext && audioSourceNode && (
+                        <VoiceVisualizer
+                          audioContext={audioContext}
+                          sourceNode={audioSourceNode}
+                          isRecording={recordingState === 'recording'}
+                        />
+                      )}
                       <button type="button" onClick={recordingState === "paused" ? handleResumeRecording : handleStopRecording}>
                         {recordingState === "paused" ? "Resume" : "Stop"}
                       </button>
@@ -1222,94 +1862,212 @@ function ChatHub({ currentUser, profile }) {
                   ) : null}
                 </div>
                 {showEmojiPicker ? (
-                  <div className="emoji-picker">
-                    {emojiCategories.map((category) => (
-                      <div className="emoji-category" key={category.title}>
-                        <h4>{category.title}</h4>
-                        <div className="emoji-grid">
-                          {category.icons.map((emoji) => (
-                            <button type="button" key={emoji} onClick={() => handleEmojiInsert(emoji)}>
-                              {emoji}
-                            </button>
-                          ))}
-                        </div>
+                  <div className="emoji-picker" role="dialog" aria-label="Media picker">
+                    <div className="picker-tabs" role="tablist" aria-label="Media picker tabs">
+                      {[
+                        { id: "emoji", label: "Emoji" },
+                        { id: "gif", label: "GIF" },
+                        { id: "sticker", label: "Sticker" },
+                      ].map((tab) => (
+                        <button type="button" key={tab.id} className={`picker-tab ${activeMediaTab === tab.id ? "active" : ""}`} onClick={() => setActiveMediaTab(tab.id)}>
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="picker-toolbar">
+                      {activeMediaTab === "emoji" ? (
+                        <>
+                          <div className="skin-tone-row" aria-label="Skin tone selector">
+                            {[
+                              { id: "default", label: "Default" },
+                              { id: "light", label: "Light" },
+                              { id: "medium", label: "Medium" },
+                              { id: "dark", label: "Dark" },
+                            ].map((tone) => (
+                              <button type="button" key={tone.id} className={`tone-chip ${emojiSkinTone === tone.id ? "active" : ""}`} onClick={() => setEmojiSkinTone(tone.id)}>
+                                {tone.label}
+                              </button>
+                            ))}
+                          </div>
+                          <input type="search" value={emojiSearch} onChange={(event) => setEmojiSearch(event.target.value)} placeholder="Search emoji" className="picker-search" aria-label="Search emoji" />
+                        </>
+                      ) : null}
+                      {activeMediaTab === "gif" ? (
+                        <input type="search" value={gifSearch} onChange={(event) => setGifSearch(event.target.value)} placeholder="Search GIFs" className="picker-search" aria-label="Search GIFs" />
+                      ) : null}
+                      {activeMediaTab === "sticker" ? (
+                        <input type="search" value={stickerSearch} onChange={(event) => setStickerSearch(event.target.value)} placeholder="Search stickers" className="picker-search" aria-label="Search stickers" />
+                      ) : null}
+                    </div>
+                    {activeMediaTab === "emoji" ? (
+                      <div className="emoji-picker-body">
+                        {emojiPickerSections.map((category, categoryIndex) => (
+                          <div className="emoji-category" key={category.title}>
+                            <h4>{category.title}</h4>
+                            <div className="emoji-grid">
+                              {category.icons.map((emoji, emojiIndex) => {
+                                const globalIndex = emojiPickerSections.slice(0, categoryIndex).reduce((sum, item) => sum + item.icons.length, 0) + emojiIndex;
+                                return (
+                                  <button
+                                    type="button"
+                                    key={`${category.title}-${emoji}`}
+                                    ref={(node) => {
+                                      pickerButtonRefs.current[globalIndex] = node;
+                                    }}
+                                    className="picker-button"
+                                    onClick={() => handleEmojiInsert(emoji)}
+                                    onKeyDown={(event) => handlePickerKeyDown(event, globalIndex, emojiPickerSections.reduce((sum, item) => sum + item.icons.length, 0))}
+                                    aria-label={`Insert ${emoji}`}
+                                  >
+                                    {emoji}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    ) : null}
+                    {activeMediaTab === "gif" ? (
+                      <div className="media-grid">
+                        {filteredGifs.length ? filteredGifs.map((gif, index) => (
+                          <button
+                            type="button"
+                            key={gif.id}
+                            ref={(node) => {
+                              pickerButtonRefs.current[index] = node;
+                            }}
+                            className="media-card"
+                            onClick={() => sendMediaMessage(gif, "gif")}
+                            onKeyDown={(event) => handlePickerKeyDown(event, index, filteredGifs.length)}
+                            aria-label={`Send GIF ${gif.title}`}
+                          >
+                            <img src={gif.src} alt={gif.title} />
+                            <span>{gif.title}</span>
+                          </button>
+                        )) : <p className="picker-empty">No GIFs matched your search.</p>}
+                      </div>
+                    ) : null}
+                    {activeMediaTab === "sticker" ? (
+                      <div className="emoji-picker-body">
+                        {filteredStickers.map((category, categoryIndex) => (
+                          <div className="emoji-category" key={category.title}>
+                            <h4>{category.title}</h4>
+                            <div className="media-grid">
+                              {category.stickers.map((sticker, stickerIndex) => {
+                                const globalIndex = filteredStickers.slice(0, categoryIndex).reduce((sum, item) => sum + item.stickers.length, 0) + stickerIndex;
+                                return (
+                                  <button
+                                    type="button"
+                                    key={sticker.id}
+                                    ref={(node) => {
+                                      pickerButtonRefs.current[globalIndex] = node;
+                                    }}
+                                    className="media-card sticker-card-picker"
+                                    onClick={() => {
+                                      sendMediaMessage(sticker, "sticker");
+                                      if(category.title !== "Favorites" && category.title !== "Recent") {
+                                        setFavoriteStickers((current) => current.includes(sticker.id) ? current : [sticker.id, ...current].slice(0, 6));
+                                      }
+                                    }}
+                                    onKeyDown={(event) => handlePickerKeyDown(event, globalIndex, filteredStickers.reduce((sum, item) => sum + item.stickers.length, 0))}
+                                    aria-label={`Send sticker ${sticker.title}`}
+                                  >
+                                    <img src={sticker.src} alt={sticker.title} />
+                                    <span>{sticker.title}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                        {filteredStickers.length === 0 && <p className="picker-empty">No stickers matched your search.</p>}
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
               </form>
             </div>
           </main>
 
-          <aside className="chat-hub-right-panel">
-            <div className="panel-card info-panel">
-              <div className="panel-header">
-                <h3>Conversation details</h3>
+          {showDetailsPanel && (
+            <aside className="chat-hub-right-panel">
+              <div className="panel-card info-panel">
+                <div className="panel-header">
+                  <h3>Conversation details</h3>
+                </div>
+                <div className="info-group">
+                  <div className="info-row">
+                    <span>Participants</span>
+                    <strong>{activeMembers.length}</strong>
+                  </div>
+                  <div className="info-row">
+                    <span>Last active</span>
+                    <strong>{activeChat.lastSeen}</strong>
+                  </div>
+                  <div className="info-row">
+                    <span>Files shared</span>
+                    <strong>{(activeChat.messages || []).filter((message) => message.type !== "text").length}</strong>
+                  </div>
+                </div>
               </div>
-              <div className="info-group">
-                <div className="info-row">
-                  <span>Participants</span>
-                  <strong>{activeMembers.length}</strong>
-                </div>
-                <div className="info-row">
-                  <span>Last active</span>
-                  <strong>{activeChat.lastSeen}</strong>
-                </div>
-                <div className="info-row">
-                  <span>Files shared</span>
-                  <strong>{(activeChat.messages || []).filter((message) => message.type !== "text").length}</strong>
-                </div>
-              </div>
-            </div>
 
-            <div className="panel-card asset-panel">
-              <div className="panel-header">
-                <h3>Shared files</h3>
+              <div className="panel-card asset-panel">
+                <div className="panel-header">
+                  <h3>Shared files</h3>
+                </div>
+                <div className="shared-assets">
+                  {(activeChat.messages || [])
+                    .filter((message) => message.type !== "text")
+                    .slice(-6)
+                    .map((message) => (
+                      <div className="asset-card" key={message.id}>
+                        <div className="asset-icon">
+                          {message.type === "image" ? <ImagePlus size={18} /> : message.type === "video" ? <Video size={18} /> : <FileText size={18} />}
+                        </div>
+                        <div>
+                          <strong>{message.fileName || "Media file"}</strong>
+                          <span>{message.type.toUpperCase()}</span>
+                        </div>
+                        {message.fileUrl ? (
+                          <a href={message.fileUrl} target="_blank" rel="noreferrer">
+                            Open
+                          </a>
+                        ) : null}
+                      </div>
+                    ))}
+                </div>
               </div>
-              <div className="shared-assets">
-                {(activeChat.messages || [])
-                  .filter((message) => message.type !== "text")
-                  .slice(-6)
-                  .map((message) => (
-                    <div className="asset-card" key={message.id}>
-                      <div className="asset-icon">
-                        {message.type === "image" ? <ImagePlus size={18} /> : message.type === "video" ? <Video size={18} /> : <FileText size={18} />}
+
+              <div className="panel-card members-panel">
+                <div className="panel-header">
+                  <h3>Members</h3>
+                </div>
+                <div className="member-list">
+                  {activeMembers.map((member) => (
+                    <div className="member-item" key={member.id}>
+                      <div className="member-avatar" style={{ backgroundImage: member.photoUrl ? `url(${member.photoUrl})` : undefined }}>
+                        {!member.photoUrl ? member.name.charAt(0) : null}
                       </div>
                       <div>
-                        <strong>{message.fileName || "Media file"}</strong>
-                        <span>{message.type.toUpperCase()}</span>
+                        <strong>{member.name}</strong>
+                        <span>{member.title || member.username}</span>
                       </div>
-                      {message.fileUrl ? (
-                        <a href={message.fileUrl} target="_blank" rel="noreferrer">
-                          Open
-                        </a>
-                      ) : null}
+                      <span className={`status-dot ${member.online ? "online" : "offline"}`} />
                     </div>
                   ))}
+                </div>
               </div>
-            </div>
-
-            <div className="panel-card members-panel">
-              <div className="panel-header">
-                <h3>Members</h3>
-              </div>
-              <div className="member-list">
-                {activeMembers.map((member) => (
-                  <div className="member-item" key={member.id}>
-                    <div className="member-avatar" style={{ backgroundImage: member.photoUrl ? `url(${member.photoUrl})` : undefined }}>
-                      {!member.photoUrl ? member.name.charAt(0) : null}
-                    </div>
-                    <div>
-                      <strong>{member.name}</strong>
-                      <span>{member.title || member.username}</span>
-                    </div>
-                    <span className={`status-dot ${member.online ? "online" : "offline"}`} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </aside>
+            </aside>
+          )}
         </div>
+
+        {viewingHistoryMessage ? (
+          <EditHistory
+            history={viewingHistoryMessage.editHistory}
+            onClose={() => setViewingHistoryMessage(null)}
+          />
+        ) : null}
 
         {showGroupModal ? (
           <div className="modal-backdrop" role="dialog" aria-modal="true">
@@ -1366,6 +2124,7 @@ function ChatHub({ currentUser, profile }) {
           </div>
         ) : null}
       </div>
+      {viewingMedia && <MediaViewer media={viewingMedia} onClose={() => setViewingMedia(null)} />}
     </section>
   );
 }
