@@ -59,6 +59,8 @@ function ArtistProfile() {
           src={coverImage}
           alt={artist.name}
           className="artist-cover"
+          loading="lazy"
+          decoding="async"
         />
         <button onClick={handleCoverImageChange} className="change-cover-btn">
           Change Cover
@@ -70,6 +72,8 @@ function ArtistProfile() {
               src={profileImage}
               alt={artist.name}
               className="artist-avatar"
+              loading="lazy"
+              decoding="async"
             />
             <button
               onClick={handleProfileImageChange}

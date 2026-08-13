@@ -225,6 +225,8 @@ function Home() {
       <img
         src="/images/artists/artist1/t.jpeg"
         alt="Artist 1"
+        loading="lazy"
+        decoding="async"
       />
 
       <div className="artist-info">
@@ -248,6 +250,8 @@ function Home() {
       <img
         src="/images/artists/artist2/r.jpeg"
         alt="Artist 2"
+        loading="lazy"
+        decoding="async"
       />
 
       <div className="artist-info">
@@ -271,6 +275,8 @@ function Home() {
       <img
         src="/images/artists/artist3/s.jpeg"
         alt="Artist 3"
+        loading="lazy"
+        decoding="async"
       />
 
       <div className="artist-info">
@@ -301,7 +307,7 @@ function Home() {
         <div className="mini-grid">
           {projects.slice(0, 3).map((project) => (
             <Link to={`/project/${project.id}`} className="mini-card" key={project.id}>
-              <img src={project.image} alt={project.name} />
+              <img src={project.image} alt={project.name} loading="lazy" decoding="async" />
               <div>
                 <h3>{project.name}</h3>
                 <p>{project.branch} • ₹{project.price}</p>

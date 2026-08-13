@@ -365,7 +365,7 @@ function ProjectDetails() {
                 {review.images?.length > 0 && (
                   <div className="review-gallery">
                     {review.images.map((image, index) => (
-                      <img src={image} alt={`${review.title} ${index + 1}`} key={image} />
+                      <img src={image} alt={`${review.title} ${index + 1}`} key={image} loading="lazy" decoding="async" />
                     ))}
                   </div>
                 )}
@@ -410,7 +410,7 @@ function ProjectDetails() {
                       <strong>Viewer</strong>
                     </div>
                   ) : (
-                    <img src={item.src} alt={`${project.name} ${index + 1}`} />
+                    <img src={item.src} alt={`${project.name} ${index + 1}`} loading="lazy" decoding="async" />
                   )}
                 </button>
               ))}
@@ -498,7 +498,7 @@ function ProjectDetails() {
             {reviewForm.images.length > 0 && (
               <div className="review-gallery preview">
                 {reviewForm.images.map((image, index) => (
-                  <img src={image} alt={`Preview ${index + 1}`} key={image} />
+                  <img src={image} alt={`Preview ${index + 1}`} key={image} loading="lazy" decoding="async" />
                 ))}
               </div>
             )}

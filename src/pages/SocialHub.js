@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Bell, Bookmark, ChevronLeft, ChevronRight, Compass, FileText, Heart, Home, Image, LayoutGrid, MessageCircle, MoreHorizontal, Paperclip, Plus, Search, Send, Settings, Share2, Trash2, User, Users, Video, X } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
 import { getApp } from "firebase/app";
-import { addDoc, collection, getFirestore, onSnapshot, serverTimestamp } from "firebase/firestore";
+import { addDoc, collection, doc, getFirestore, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { getUserStorageKey } from "../utils/storageKey";
 import { loadSocialStore, normalizeSocialProfile, saveSocialStore } from "../utils/socialDataStore";
+import { normalizeSocialPost } from "../utils/socialLikeUtils";
 import ChatHub from "../components/social/ChatHub";
 import "./SocialHub.css";
 import EmojiPicker from "emoji-picker-react";
@@ -36,8 +37,10 @@ function SocialHub() {
   const { currentUser } = useContext(AuthContext);
   const storageKey = getUserStorageKey(currentUser?.uid, "social");
   const [profile, setProfile] = useState(() => normalizeSocialProfile());
-  const [posts, setPosts] = useState(seedPosts);
+  const [posts, setPosts] = useState(() => seedPosts.map(normalizeSocialPost));
   const [notifications, setNotifications] = useState([]);
+  const [pendingLikeIds, setPendingLikeIds] = useState([]);
+  const optimisticLikeStateRef = useRef({});
   const [following, setFollowing] = useState([]);
   const [query, setQuery] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
@@ -64,6 +67,61 @@ function SocialHub() {
     observer.observe(bottomRef.current); return () => observer.disconnect();
   }, [posts.length, location.pathname]);
 
+  useEffect(() => {
+    const db = getFirestore(getApp());
+    const postsRef = collection(db, "socialPosts");
+    const unsubscribe = onSnapshot(
+      postsRef,
+      (snapshot) => {
+        const serverPosts = snapshot.docs.map((docSnapshot) => normalizeSocialPost({ ...docSnapshot.data(), id: docSnapshot.id }));
+        const serverMap = new Map(serverPosts.map((post) => [String(post.id), post]));
+
+        setPosts((currentPosts) => {
+          const mergedPosts = currentPosts.map((post) => {
+            const postId = String(post.id);
+            const pendingLikeState = optimisticLikeStateRef.current[postId];
+            const serverPost = serverMap.get(postId);
+
+            if (!serverPost) return normalizeSocialPost(post);
+            if (pendingLikeState) {
+              return normalizeSocialPost({
+                ...post,
+                ...serverPost,
+                likedBy: pendingLikeState.likedBy,
+                likes: pendingLikeState.likes,
+              });
+            }
+
+            return normalizeSocialPost({
+              ...post,
+              ...serverPost,
+              likes: typeof serverPost.likes === "number" ? serverPost.likes : (Array.isArray(serverPost.likedBy) ? serverPost.likedBy.length : 0),
+              likedBy: Array.isArray(serverPost.likedBy) ? serverPost.likedBy : [],
+              comments: Array.isArray(serverPost.comments) ? serverPost.comments : post.comments || [],
+              shares: typeof serverPost.shares === "number" ? serverPost.shares : post.shares || 0,
+              loves: typeof serverPost.loves === "number" ? serverPost.loves : post.loves || 0,
+              bookmarked: Boolean(serverPost.bookmarked ?? post.bookmarked),
+            });
+          });
+
+          serverPosts.forEach((post) => {
+            const existingIndex = mergedPosts.findIndex((item) => String(item.id) === String(post.id));
+            if (existingIndex === -1) {
+              mergedPosts.push(normalizeSocialPost(post));
+            }
+          });
+
+          return mergedPosts;
+        });
+      },
+      (error) => {
+        console.warn("Unable to sync social post likes:", error);
+      }
+    );
+
+    return unsubscribe;
+  }, []);
+
   const isFeed = location.pathname === "/social";
   const isCreateRoute = location.pathname === "/social/create";
   const selectedPost = postId ? posts.find((post) => String(post.id) === postId) : null;
@@ -72,6 +130,85 @@ function SocialHub() {
   const changePost = (id, update) => setPosts((current) => current.map((post) => post.id === id ? { ...post, ...update(post) } : post));
   const react = (id, type) => changePost(id, (post) => ({ [type]: Math.max(0, (post[type] || 0) + 1) }));
   const toggleBookmark = (id) => changePost(id, (post) => ({ bookmarked: !post.bookmarked }));
+  const toggleLike = async (postId) => {
+    const uid = currentUser?.uid;
+    const likeKey = String(postId);
+    if (!uid || pendingLikeIds.includes(likeKey)) return;
+
+    const post = posts.find((item) => String(item.id) === likeKey);
+    if (!post) return;
+
+    const previousLikeState = normalizeSocialPost(post);
+    const isLiked = (previousLikeState.likedBy || []).includes(uid);
+    const nextLikedBy = isLiked
+      ? (previousLikeState.likedBy || []).filter((value) => value !== uid)
+      : [...new Set([...(previousLikeState.likedBy || []), uid])];
+    const nextLikes = nextLikedBy.length;
+
+    optimisticLikeStateRef.current[likeKey] = { likedBy: nextLikedBy, likes: nextLikes };
+    setPendingLikeIds((current) => [...current, likeKey]);
+    setPosts((currentPosts) =>
+      currentPosts.map((item) =>
+        String(item.id) === likeKey
+          ? normalizeSocialPost({ ...item, likedBy: nextLikedBy, likes: nextLikes })
+          : item
+      )
+    );
+
+    const db = getFirestore(getApp());
+    const postRef = doc(db, "socialPosts", likeKey);
+
+    try {
+      await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(postRef);
+        const serverData = snapshot.exists() ? snapshot.data() : null;
+        const serverLikedBy = Array.isArray(serverData?.likedBy) ? serverData.likedBy.filter(Boolean) : [];
+        const serverIsLiked = serverLikedBy.includes(uid);
+        const mergedLikedBy = serverIsLiked
+          ? serverLikedBy.filter((value) => value !== uid)
+          : [...new Set([...serverLikedBy, uid])];
+
+        transaction.set(
+          postRef,
+          {
+            id: likeKey,
+            author: post.author,
+            handle: post.handle,
+            role: post.role,
+            avatar: post.avatar,
+            time: post.time,
+            text: post.text,
+            mediaType: post.mediaType,
+            mediaUrl: post.mediaUrl || null,
+            likes: mergedLikedBy.length,
+            likedBy: mergedLikedBy,
+            loves: post.loves || 0,
+            shares: post.shares || 0,
+            comments: Array.isArray(post.comments) ? post.comments : [],
+            bookmarked: Boolean(post.bookmarked),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      });
+    } catch (error) {
+      console.warn("Unable to persist like state:", error);
+      setPosts((currentPosts) =>
+        currentPosts.map((item) =>
+          String(item.id) === likeKey
+            ? normalizeSocialPost({
+                ...item,
+                likedBy: previousLikeState.likedBy || [],
+                likes: previousLikeState.likes || 0,
+              })
+            : item
+        )
+      );
+    } finally {
+      delete optimisticLikeStateRef.current[likeKey];
+      setPendingLikeIds((current) => current.filter((value) => value !== likeKey));
+    }
+  };
   const removePost = (id) => { setPosts((current) => current.filter((post) => post.id !== id)); navigate("/social"); addNotice("Post deleted", "Your post has been removed from the feed."); };
   const savePost = (draft) => {
     if (!draft.text.trim() && !draft.mediaUrl.trim()) return;
@@ -98,7 +235,7 @@ function SocialHub() {
       <SocialTopbar query={query} setQuery={setQuery} unread={notifications.filter((note) => note.unread).length} />
       {isFeed && <><StoriesRow profile={profile} onOpen={setStory} onCreate={() => setStory(stories[0])} />
         <div className="social-columns"><section className="social-feed"><FeedIntro profile={profile} onCreate={() => setComposerOpen(true)} />
-          {filteredPosts.slice(0, visibleCount).map((post) => <PostCard key={post.id} post={post} mine={isMine(post)} onReact={react} onBookmark={toggleBookmark} onComment={(text) => changePost(post.id, (item) => ({ comments: [...item.comments, { author: profile.name, text, replies: [] }] }))} onReply={(index, text) => changePost(post.id, (item) => ({ comments: item.comments.map((comment, i) => i === index ? { ...comment, replies: [...(comment.replies || []), { author: profile.name, text }] } : comment) }))} onShare={() => { react(post.id, "shares"); addNotice("Post shared", "A link has been copied for your community."); }} onEdit={() => { setEditing(post); setComposerOpen(true); }} onDelete={() => removePost(post.id)} />)}
+          {filteredPosts.slice(0, visibleCount).map((post) => <PostCard key={post.id} post={post} mine={isMine(post)} isLiked={Boolean(currentUser?.uid && (post.likedBy || []).includes(currentUser.uid))} pendingLike={pendingLikeIds.includes(post.id)} onLike={() => toggleLike(post.id)} onReact={react} onBookmark={toggleBookmark} onComment={(text) => changePost(post.id, (item) => ({ comments: [...item.comments, { author: profile.name, text, replies: [] }] }))} onReply={(index, text) => changePost(post.id, (item) => ({ comments: item.comments.map((comment, i) => i === index ? { ...comment, replies: [...(comment.replies || []), { author: profile.name, text }] } : comment) }))} onShare={() => { react(post.id, "shares"); addNotice("Post shared", "A link has been copied for your community."); }} onEdit={() => { setEditing(post); setComposerOpen(true); }} onDelete={() => removePost(post.id)} />)}
           <div className="feed-sentinel" ref={bottomRef}>{visibleCount < filteredPosts.length ? "Loading more moments…" : "You’re all caught up"}</div></section>
           <SocialRightRail following={following} setFollowing={setFollowing} /></div></>}
       {location.pathname === "/social/explore" && <Explore posts={posts} onOpen={(post) => navigate(`/social/post/${post.id}`)} />}
@@ -122,7 +259,7 @@ function SocialHub() {
       {location.pathname === "/social/marketplace" && <SocialCollection title="Marketplace" collectionName="socialMarketplace" categories={["Project", "Books", "Electronics", "Components", "Used equipment"]} profile={profile} action="List item" />}
       {location.pathname === "/social/bookmarks" && <BookmarkPage posts={posts.filter((post) => post.bookmarked)} />}
       {location.pathname === "/social/room-rent" && <SocialCollection title="Room Rent Hub" collectionName="socialRoomPosts" categories={["Room post", "Nearby room", "Recommendation", "Room alert"]} profile={profile} action="Post room" />}
-      {selectedPost && <section className="social-page-panel detail-view"><button className="back-link" onClick={() => navigate("/social")}><ChevronLeft size={18} /> Back to feed</button><PostCard post={selectedPost} mine={isMine(selectedPost)} onReact={react} onBookmark={toggleBookmark} onComment={(text) => changePost(selectedPost.id, (item) => ({ comments: [...item.comments, { author: profile.name, text }] }))} onReply={() => {}} onShare={() => react(selectedPost.id, "shares")} onEdit={() => { setEditing(selectedPost); setComposerOpen(true); }} onDelete={() => removePost(selectedPost.id)} /></section>}
+      {selectedPost && <section className="social-page-panel detail-view"><button className="back-link" onClick={() => navigate("/social")}><ChevronLeft size={18} /> Back to feed</button><PostCard post={selectedPost} mine={isMine(selectedPost)} isLiked={Boolean(currentUser?.uid && (selectedPost.likedBy || []).includes(currentUser.uid))} pendingLike={pendingLikeIds.includes(selectedPost.id)} onLike={() => toggleLike(selectedPost.id)} onReact={react} onBookmark={toggleBookmark} onComment={(text) => changePost(selectedPost.id, (item) => ({ comments: [...item.comments, { author: profile.name, text }] }))} onReply={() => {}} onShare={() => react(selectedPost.id, "shares")} onEdit={() => { setEditing(selectedPost); setComposerOpen(true); }} onDelete={() => removePost(selectedPost.id)} /></section>}
     </section>
     <button className="social-fab" aria-label="Create post" onClick={() => { setEditing(null); setComposerOpen(true); }}><Plus size={26} /></button>
     {(composerOpen || isCreateRoute) && <Composer draft={editing} onClose={() => { setComposerOpen(false); setEditing(null); navigate("/social"); }} onSubmit={savePost} />}
@@ -148,7 +285,7 @@ function Avatar({ person }) {
     </span>
   );
 }
-function PostCard({ post, mine, onReact, onBookmark, onComment, onReply, onShare, onEdit, onDelete }) { const [menu, setMenu] = useState(false); const [comment, setComment] = useState(""); const [reply, setReply] = useState({}); const submit = (event) => { event.preventDefault(); if (comment.trim()) { onComment(comment.trim()); setComment(""); } }; return <article className="social-post"><header><button className="author-link"><Avatar person={post} /><span><b>{post.author}</b><small>{post.handle} · {post.time}</small></span></button><button className="more-button" onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>{menu && <div className="post-menu">{mine ? <><button onClick={onEdit}>Edit post</button><button className="danger" onClick={onDelete}><Trash2 size={15} /> Delete post</button></> : <button>Report post</button>}</div>}</header><p className="post-copy">{post.text}</p>{post.mediaUrl && <PostMedia post={post} />}{post.mediaType === "project" && <div className="project-chip"><LayoutGrid size={15} /> Project showcase <ChevronRight size={15} /></div>}<div className="post-stats"><span>♥ {post.likes + post.loves}</span><span>{post.comments.length} comments</span><span>{post.shares} shares</span></div><div className="post-actions"><button onClick={() => onReact(post.id, "likes")}><Heart size={19} /> Like</button><button onClick={() => onReact(post.id, "loves")}><span className="love-icon">♥</span> Love</button><button onClick={() => document.getElementById(`comment-${post.id}`)?.focus()}><MessageCircle size={19} /> Comment</button><button onClick={onShare}><Share2 size={19} /> Share</button><button aria-label="Bookmark post" onClick={() => onBookmark(post.id)} className={post.bookmarked ? "saved" : ""}><Bookmark size={19} fill={post.bookmarked ? "currentColor" : "none"} /></button></div><div className="comments">{post.comments.map((item, index) => <div className="comment" key={`${item.author}-${index}`}><Avatar person={{ name: item.author }} /><div><p><b>{item.author}</b> {item.text}</p><button onClick={() => setReply((state) => ({ ...state, [index]: !state[index] }))}>Reply</button>{reply[index] && <form className="reply-form" onSubmit={(event) => { event.preventDefault(); const text = event.currentTarget.reply.value.trim(); if (text) { onReply(index, text); event.currentTarget.reset(); setReply((state) => ({ ...state, [index]: false })); } }}><input name="reply" autoFocus placeholder="Write a reply…" /></form>}{item.replies?.map((itemReply, replyIndex) => <p className="nested-reply" key={replyIndex}><b>{itemReply.author}</b> {itemReply.text}</p>)}</div></div>)}</div><form className="comment-box" onSubmit={submit}><Avatar person={{ name: "You" }} /><input id={`comment-${post.id}`} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment…" /><button aria-label="Send comment"><Send size={17} /></button></form></article>; }
+function PostCard({ post, mine, isLiked, pendingLike, onLike, onReact, onBookmark, onComment, onReply, onShare, onEdit, onDelete }) { const [menu, setMenu] = useState(false); const [comment, setComment] = useState(""); const [reply, setReply] = useState({}); const submit = (event) => { event.preventDefault(); if (comment.trim()) { onComment(comment.trim()); setComment(""); } }; return <article className="social-post"><header><button className="author-link"><Avatar person={post} /><span><b>{post.author}</b><small>{post.handle} · {post.time}</small></span></button><button className="more-button" onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>{menu && <div className="post-menu">{mine ? <><button onClick={onEdit}>Edit post</button><button className="danger" onClick={onDelete}><Trash2 size={15} /> Delete post</button></> : <button>Report post</button>}</div>}</header><p className="post-copy">{post.text}</p>{post.mediaUrl && <PostMedia post={post} />}{post.mediaType === "project" && <div className="project-chip"><LayoutGrid size={15} /> Project showcase <ChevronRight size={15} /></div>}<div className="post-stats"><span>♥ {post.likes + post.loves}</span><span>{post.comments.length} comments</span><span>{post.shares} shares</span></div><div className="post-actions"><button disabled={pendingLike} aria-pressed={isLiked} onClick={onLike}><Heart size={19} fill={isLiked ? "currentColor" : "none"} /> {isLiked ? "Liked" : "Like"}</button><button onClick={() => onReact(post.id, "loves")}><span className="love-icon">♥</span> Love</button><button onClick={() => document.getElementById(`comment-${post.id}`)?.focus()}><MessageCircle size={19} /> Comment</button><button onClick={onShare}><Share2 size={19} /> Share</button><button aria-label="Bookmark post" onClick={() => onBookmark(post.id)} className={post.bookmarked ? "saved" : ""}><Bookmark size={19} fill={post.bookmarked ? "currentColor" : "none"} /></button></div><div className="comments">{post.comments.map((item, index) => <div className="comment" key={`${item.author}-${index}`}><Avatar person={{ name: item.author }} /><div><p><b>{item.author}</b> {item.text}</p><button onClick={() => setReply((state) => ({ ...state, [index]: !state[index] }))}>Reply</button>{reply[index] && <form className="reply-form" onSubmit={(event) => { event.preventDefault(); const text = event.currentTarget.reply.value.trim(); if (text) { onReply(index, text); event.currentTarget.reset(); setReply((state) => ({ ...state, [index]: false })); } }}><input name="reply" autoFocus placeholder="Write a reply…" /></form>}{item.replies?.map((itemReply, replyIndex) => <p className="nested-reply" key={replyIndex}><b>{itemReply.author}</b> {itemReply.text}</p>)}</div></div>)}</div><form className="comment-box" onSubmit={submit}><Avatar person={{ name: "You" }} /><input id={`comment-${post.id}`} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment…" /><button aria-label="Send comment"><Send size={17} /></button></form></article>; }
 function PostMedia({ post }) { if (post.mediaType === "video") return <video className="post-media" controls src={post.mediaUrl} />; if (post.mediaType === "pdf") return <a className="pdf-card" href={post.mediaUrl} target="_blank" rel="noreferrer"><FileText size={32} /><span><b>Shared document</b><small>Open PDF attachment</small></span></a>; return <img className="post-media" src={post.mediaUrl} alt="Post attachment" />; }
 function SocialRightRail({ following, setFollowing }) { return <aside className="right-rail"><section className="rail-card trend-card"><div className="section-heading"><h3>Trending now</h3><MoreHorizontal size={19} /></div>{["The future of creative tools", "Designing for quiet confidence", "Build in public, together"].map((title, index) => <button className="trend" key={title}><small>{index + 1} · Trending in India</small><b>{title}</b><span>{["12.4K", "8.9K", "6.2K"][index]} posts</span></button>)}</section><section className="rail-card"><div className="section-heading"><h3>Suggested for you</h3><Link to="/social/explore">See all</Link></div>{people.map((person) => <div className="suggestion" key={person.handle}><Avatar person={person} /><span><b>{person.name}</b><small>{person.handle}</small></span><button onClick={() => setFollowing((current) => current.includes(person.handle) ? current.filter((item) => item !== person.handle) : [...current, person.handle])}>{following.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</section><section className="rail-card hashtags"><div className="section-heading"><h3>Trending hashtags</h3></div>{["#DesignInspiration", "#BuildInPublic", "#StudentFounders", "#SmartHub"].map((tag) => <button key={tag}>{tag}<small>Explore</small></button>)}</section></aside>; }
 function Composer({ draft, onClose, onSubmit }) { const [form, setForm] = useState({ text: draft?.text || "", mediaUrl: draft?.mediaUrl || "", mediaType: draft?.mediaType || "image" }); return <div className="modal-backdrop"><section className="composer-modal"><header><div><small>{draft ? "EDIT POST" : "CREATE POST"}</small><h2>{draft ? "Refine your update" : "Share something worth seeing"}</h2></div><button className="icon-button" onClick={onClose}><X /></button></header><textarea autoFocus value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} placeholder="Write your story… Use #hashtags and @mentions" /><label className="media-field"><Paperclip size={18} /><input value={form.mediaUrl} onChange={(event) => setForm({ ...form, mediaUrl: event.target.value })} placeholder="Paste an image, video, or PDF URL" /></label><div className="composer-footer"><div className="type-buttons">{[["image", Image], ["video", Video], ["pdf", FileText], ["project", LayoutGrid]].map(([type, Icon]) => <button className={form.mediaType === type ? "selected" : ""} key={type} onClick={() => setForm({ ...form, mediaType: type })}><Icon size={17} /> {type}</button>)}</div><button className="publish-button" onClick={() => onSubmit(form)}><Send size={17} /> {draft ? "Save changes" : "Publish"}</button></div></section></div>; }

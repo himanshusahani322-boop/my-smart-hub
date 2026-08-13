@@ -3,8 +3,6 @@
    Step 9 of 30 — Pure CSS, no new libraries
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
 /* ── Design tokens ─────────────────────────────────────────── */
 :root {
   --biz-blue:    #2563eb;

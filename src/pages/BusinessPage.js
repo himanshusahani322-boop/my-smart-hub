@@ -496,7 +496,7 @@ function BusinessPage() {
         <div className="portfolio-grid">
           {featuredProjects.map((project) => (
             <article className="portfolio-card" key={project.name}>
-              <img src={project.image} alt={project.name} />
+              <img src={project.image} alt={project.name} loading="lazy" decoding="async" />
               <div className="portfolio-card-body">
                 <h3>{project.name}</h3>
                 <p>{project.technology}</p>

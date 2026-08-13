@@ -60,23 +60,32 @@
   margin-top: 16px;
 }
 
+.hero-cta,
 .hero-cta.hero-btn {
-  min-height: 56px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 28px;
-  color: #ffffff;
-  background: rgba(12, 18, 44, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 13px 22px;
+  color: white;
+  background: #f97316;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
-  backdrop-filter: blur(20px);
   text-decoration: none;
-  font-weight: 800;
+  font-weight: 900;
+  box-shadow: 0 16px 32px rgba(249, 115, 22, 0.25);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+
+.hero-cta.hero-btn {
+  min-height: 56px;
+  padding: 16px 28px;
+  background: rgba(12, 18, 44, 0.26);
+  border-color: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
   letter-spacing: 0.03em;
   position: relative;
   overflow: hidden;
-  transition: transform 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
   box-shadow: 0 20px 65px rgba(56, 139, 253, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
@@ -126,24 +135,9 @@
 }
 
 .hero-btn::before,
-.hero-btn::after {
+.hero-btn::after,
+.glow-btn::after {
   z-index: 0;
-}
-
-.hero-cta {
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 13px 22px;
-  color: white;
-  background: #f97316;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  text-decoration: none;
-  font-weight: 900;
-  box-shadow: 0 16px 32px rgba(249, 115, 22, 0.25);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
 }
 
 .hero-cta.secondary {
@@ -151,21 +145,19 @@
   backdrop-filter: blur(12px);
 }
 
-.hero-cta.glow-btn {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #f97316 100%);
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.2), 0 0 28px rgba(37,99,235,0.35);
-}
-
-.hero-cta:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
-}
-
+.hero-cta.glow-btn,
 .glow-btn {
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.15), 0 0 30px rgba(37,99,235,0.35);
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #f97316 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.2), 0 0 28px rgba(37,99,235,0.35);
   animation: pulseGlow 2.8s ease-in-out infinite;
+}
+
+.hero-cta:hover,
+.hero-cta.hero-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
 }
 
 .glow-btn::after {
@@ -226,61 +218,6 @@
   margin: 2px 0 0;
   color: rgba(255,255,255,0.76);
   font-size: 12px;
-}
-
-.hero-cta {
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 13px 22px;
-  color: white;
-  background: #f97316;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  text-decoration: none;
-  font-weight: 900;
-  box-shadow: 0 16px 32px rgba(249, 115, 22, 0.25);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
-}
-
-.hero-cta.secondary {
-  background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
-}
-
-.hero-cta.glow-btn {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #f97316 100%);
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.2), 0 0 28px rgba(37,99,235,0.35);
-}
-
-.hero-cta:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
-}
-
-.glow-btn {
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.15), 0 0 30px rgba(37,99,235,0.35);
-  animation: pulseGlow 2.8s ease-in-out infinite;
-}
-
-.glow-btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.24) 50%, transparent 100%);
-  transform: translateX(-140%);
-  transition: transform 0.6s ease;
-}
-
-.glow-btn:hover::after {
-  transform: translateX(140%);
-}
-
-.social-glow {
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
 }
 
 @keyframes pulseGlow {

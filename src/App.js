@@ -46,9 +46,10 @@ function AppContent() {
   const location = useLocation();
 
   return (
-    <>
+    <div className="app-shell">
       <Navbar />
 
+      <main className="app-main">
       <Routes>
 
         <Route path="/artists" element={<Artists />} />
@@ -119,9 +120,10 @@ function AppContent() {
         <Route path="/social/admin" element={<ProtectedRoute><SocialAdminPage /></ProtectedRoute>} />
 
       </Routes>
+      </main>
 
       {location.pathname === "/" && <Footer />}
-    </>
+    </div>
   );
 }
 

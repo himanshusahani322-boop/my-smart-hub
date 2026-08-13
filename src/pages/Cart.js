@@ -47,7 +47,7 @@ function Cart() {
         <>
           {cart.map((item) => (
             <div className="cart-item" key={item.id}>
-              <img src={item.image} alt={item.name} />
+              <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
 
               <div className="details">
                 <h3>{item.name}</h3>

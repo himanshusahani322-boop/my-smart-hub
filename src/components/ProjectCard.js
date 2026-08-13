@@ -45,7 +45,7 @@ function ProjectCard({ project }) {
   return (
     <div className="project-card">
       <div className="project-image-wrap">
-        <img src={project.image} alt={project.name} />
+        <img src={project.image} alt={project.name} loading="lazy" decoding="async" />
         <button
           type="button"
           className={`wish-heart ${wished ? "active" : ""}`}
