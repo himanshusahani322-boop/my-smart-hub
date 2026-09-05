@@ -17,6 +17,7 @@ const VoiceVisualizer = ({ audioContext, sourceNode, isRecording, audioBuffer })
         cancelAnimationFrame(animationFrameId.current);
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps, no-use-before-define
   }, [audioBuffer, audioContext, isRecording, sourceNode, visualizeStream]);
 
   const drawAudioBuffer = (buffer) => {

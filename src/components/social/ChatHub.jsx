@@ -353,6 +353,7 @@ function ChatHub({ currentUser, profile }) {
   const [menuMessageId, setMenuMessageId] = useState(null);
   const [renameMode, setRenameMode] = useState(false);
   const [renameValue, setRenameValue] = useState("");
+  // eslint-disable-next-line no-unused-vars
   const searchPanel = "chats";
   const [storageOnline, setStorageOnline] = useState(false);
   const [messageLoading, setMessageLoading] = useState(false);

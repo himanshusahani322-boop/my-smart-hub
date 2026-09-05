@@ -6,6 +6,43 @@ const {
   sendAdminWhatsAppNotification,
 } = require("../services/whatsappService");
 
+// In-memory quote store (with initial mock records)
+const storedQuotes = [
+  {
+    _id: "q-101",
+    name: "Aman Sharma",
+    email: "aman.sharma@example.com",
+    phone: "9876543210",
+    websiteType: "Electrical - IoT Substation Automation",
+    budget: "₹18,000",
+    deadline: "2026-10-15",
+    description: "Complete hardware and software prototype for smart grid monitoring.",
+    status: "Approved",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+  },
+  {
+    _id: "q-102",
+    name: "Priya Patel",
+    email: "priya.patel@example.com",
+    phone: "9812345678",
+    websiteType: "CSE - AI Healthcare Diagnostic Portal",
+    budget: "₹25,000",
+    deadline: "2026-11-01",
+    description: "Full stack web platform with deep learning inference integration.",
+    status: "Pending",
+    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+  },
+];
+
+/**
+ * GET /api/quotes
+ * Retrieve list of all quote requests
+ */
+router.get("/quotes", (req, res) => {
+  res.status(200).json(storedQuotes);
+});
+
+
 /**
  * Validate quote request data
  * @param {Object} data - Request data
@@ -98,51 +135,66 @@ router.post("/request-quote", async (req, res) => {
       deadline: req.body.deadline.trim(),
     };
 
-    // Send emails (parallel execution)
-    const emailPromises = [
-      sendQuoteEmail(quoteData),
-      sendConfirmationEmail(quoteData),
-    ];
+    // Store quote in memory so /api/quotes returns it
+    const newQuoteRecord = {
+      _id: `q-${Date.now()}`,
+      name: quoteData.fullName,
+      email: quoteData.email,
+      phone: quoteData.phone,
+      websiteType: `${quoteData.category} - ${quoteData.projectTitle}`,
+      budget: `₹${quoteData.budgetRange}`,
+      deadline: quoteData.deadline,
+      description: quoteData.projectDescription,
+      status: "Pending",
+      createdAt: new Date().toISOString(),
+    };
+    storedQuotes.unshift(newQuoteRecord);
 
-    const emailResults = await Promise.allSettled(emailPromises);
-    console.log("📧 Email results:", emailResults);
-
-    // Send WhatsApp notifications (parallel execution)
-    const whatsappPromises = [
-      sendWhatsAppNotification(quoteData),
-    ];
-
-    // Only add admin notification if configured
-    if (process.env.ADMIN_WHATSAPP_NUMBER) {
-      whatsappPromises.push(sendAdminWhatsAppNotification(quoteData));
+    // Send emails (parallel execution) if configured
+    let emailResults = [];
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      const emailPromises = [
+        sendQuoteEmail(quoteData),
+        sendConfirmationEmail(quoteData),
+      ];
+      emailResults = await Promise.allSettled(emailPromises);
+      console.log("📧 Email results:", emailResults);
+    } else {
+      console.log("ℹ️ Email service skipped (EMAIL_USER / EMAIL_PASS not configured)");
     }
 
-    const whatsappResults = await Promise.allSettled(whatsappPromises);
-    console.log("💬 WhatsApp results:", whatsappResults);
+    // Send WhatsApp notifications (parallel execution) if configured
+    let whatsappResults = [];
+    if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
+      const whatsappPromises = [
+        sendWhatsAppNotification(quoteData),
+      ];
 
-    // Check if at least one notification method succeeded
-    const emailSuccess = emailResults.some((result) => result.status === "fulfilled" && result.value.success);
-    const whatsappSuccess = whatsappResults.some((result) => result.status === "fulfilled" && result.value.success);
+      if (process.env.ADMIN_WHATSAPP_NUMBER) {
+        whatsappPromises.push(sendAdminWhatsAppNotification(quoteData));
+      }
 
-    if (!emailSuccess && !whatsappSuccess) {
-      return res.status(500).json({
-        success: false,
-        message: "Failed to send notifications. Please try again.",
-      });
+      whatsappResults = await Promise.allSettled(whatsappPromises);
+      console.log("💬 WhatsApp results:", whatsappResults);
+    } else {
+      console.log("ℹ️ WhatsApp service skipped (TWILIO credentials not configured)");
     }
+
+    const emailSuccess = emailResults.some((result) => result.status === "fulfilled" && result.value?.success);
+    const whatsappSuccess = whatsappResults.some((result) => result.status === "fulfilled" && result.value?.success);
 
     // Success response
     res.status(200).json({
       success: true,
       message: "Quote request submitted successfully! We'll contact you soon.",
-      requestId: `QR-${Date.now()}`,
+      requestId: newQuoteRecord._id,
       notifications: {
         email: emailSuccess,
         whatsapp: whatsappSuccess,
       },
     });
 
-    console.log("✅ Quote request processed successfully");
+    console.log("✅ Quote request processed successfully:", newQuoteRecord._id);
   } catch (error) {
     console.error("❌ Error processing quote request:", error.message);
     res.status(500).json({

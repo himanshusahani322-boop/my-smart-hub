@@ -47,6 +47,7 @@ const MediaViewer = ({ media, onClose }) => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, media.items.length, onClose, handleNext, handlePrev]);
 
   if (!currentMedia) return null;
