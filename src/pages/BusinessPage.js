@@ -1,754 +1,684 @@
-import { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
-  BadgeCheck,
-  BarChart3,
-  Blocks,
-  Bot,
-  Briefcase,
-  Building2,
-  CheckCircle2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CircleDollarSign,
-  Cloud,
-  Cpu,
-  Database,
-  GraduationCap,
-  Landmark,
-  Layers3,
-  Mail,
-  MessageCircle,
-  MonitorSmartphone,
-  PhoneCall,
-  Play,
   Rocket,
-  Search,
-  Send,
   ShieldCheck,
-  ShoppingBag,
-  Smartphone,
-  Sparkles,
-  Star,
-  TimerReset,
-  Zap,
+  Headset,
+  TrendingUp,
+  ChevronDown,
+  MessageCircle,
+  PhoneCall,
+  Mail,
+  ArrowUp,
+  PieChart,
+  Users,
+  Settings,
 } from "lucide-react";
 import "./BusinessPage.css";
 
-const businessServices = [
-  [
-    "Custom Website",
-    MonitorSmartphone,
-    "Fast, secure websites tailored for your business.",
-    ["SEO-ready structure", "Conversion-first UI", "CMS integration"],
-    "React • Next.js",
-    "7-14 days",
-    "₹25,000+",
-    "https://customwebsite-demo.netlify.app",
-  ],
-
-  [
-    "Custom App",
-    Cpu,
-    "Mobile and tablet applications that accelerate business workflows.",
-    ["API backend", "Push notifications", "Admin dashboard"],
-    "Flutter • Firebase",
-    "10-20 days",
-    "₹40,000+",
-    "https://customapp-demo.netlify.app",
-  ],
-
-  [
-    "Custom Dashboard",
-    BarChart3,
-    "Business dashboards for analytics, sales and operations.",
-    ["Live analytics", "Role-based access", "Custom reporting"],
-    "React • Node.js",
-    "8-15 days",
-    "₹35,000+",
-    "https://dashboard-demo.netlify.app",
-  ],
-
-  [
-    "Portfolio Website",
-    Sparkles,
-    "Premium personal branding websites for professionals.",
-    ["Motion-rich layout", "Lead capture", "Elegant CMS"],
-    "Framer-like UI • React",
-    "5-8 days",
-    "₹18,000+",
-    "https://himanshu322.netlify.app",
-  ],
-
-  [
-    "Business Website",
-    Building2,
-    "Modern company websites that build trust and leads.",
-    ["Service sections", "Quote form", "WhatsApp flow"],
-    "React • Tailwind",
-    "6-10 days",
-    "₹20,000+",
-    "https://patwa-bartan.vercel.app/",
-  ],
-
-  [
-    "Stationary Website",
-    Building2,
-    "Modern company websites that build trust and leads.",
-    ["Service sections", "Quote form", "WhatsApp flow"],
-    "React • Tailwind",
-    "6-10 days",
-    "₹20,000+",
-    "https://stationery-shops.netlify.app/",
-  ],
-
-  [
-    "Restaurant Website",
-    ShoppingBag,
-    "Menu, booking, ordering and payment-ready websites.",
-    ["Online orders", "Table booking", "Gallery showcase"],
-    "React • Firebase",
-    "7-12 days",
-    "₹22,000+",
-    "https://restaurant-demo.netlify.app",
-  ],
-
-  [
-    "School Website",
-    GraduationCap,
-    "Admission, notices, gallery and student-friendly pages.",
-    ["Responsive pages", "News updates", "Student portal"],
-    "Next.js • CMS",
-    "8-14 days",
-    "₹24,000+",
-    "https://school-demo.netlify.app",
-  ],
-
-  [
-    "Hospital Website",
-    ShieldCheck,
-    "Appointment-ready healthcare websites with clear UX.",
-    ["Doctor profiles", "Booking system", "Care info"],
-    "React • Firebase",
-    "9-16 days",
-    "₹28,000+",
-    "https://hospital-demo.netlify.app",
-  ],
-
-  [
-    "College Website",
-    Landmark,
-    "Campus websites for admissions, notices, and student engagement.",
-    ["Admissions pages", "News updates", "Course highlights"],
-    "Next.js • CMS",
-    "8-16 days",
-    "₹45,000+",
-    "https://college-demo.netlify.app",
-  ],
-
-  [
-    "E-commerce Website",
-    ShoppingBag,
-    "Catalog, cart, checkout, payment and order tracking.",
-    ["Secure checkout", "Order tracking", "Inventory sync"],
-    "Next.js • Stripe",
-    "15-25 days",
-    "₹55,000+",
-    "https://deep-automobile.netlify.app/",
-  ],
+const catalogueProducts = [
+  {
+    id: "custom-website",
+    title: "Custom Website",
+    icon: "⌘",
+    description: "Fast, responsive websites built around your brand.",
+    features: ["SEO-ready structure", "Conversion-focused UI", "CMS integration"],
+    tech: "React / Next.js",
+    timeframe: "7–14 days",
+    price: "₹25,000+",
+    demo: "https://customwebsite-demo.netlify.app",
+  },
+  {
+    id: "custom-app",
+    title: "Custom App",
+    icon: "▣",
+    description: "Mobile and tablet applications designed for your workflow.",
+    features: ["API integration", "Push notifications", "Admin dashboard"],
+    tech: "Flutter / React Native",
+    timeframe: "10–20 days",
+    price: "₹40,000+",
+    demo: "https://customapp-demo.netlify.app",
+  },
+  {
+    id: "business-dashboard",
+    title: "Business Dashboard",
+    icon: "▥",
+    description: "Analytics dashboards for smarter business decisions.",
+    features: ["Live analytics", "Role-based access", "Custom reporting"],
+    tech: "React / Node.js",
+    timeframe: "8–15 days",
+    price: "₹35,000+",
+    demo: "https://dashboard-demo.netlify.app",
+  },
+  {
+    id: "portfolio-website",
+    title: "Portfolio Website",
+    icon: "✦",
+    description: "Premium personal branding websites for professionals.",
+    features: ["Modern UI/UX", "Lead capture", "SEO optimization"],
+    tech: "React / Tailwind",
+    timeframe: "5–8 days",
+    price: "₹18,000+",
+    demo: "https://himanshu322.netlify.app",
+  },
+  {
+    id: "business-website",
+    title: "Business Website",
+    icon: "▤",
+    description: "Professional company websites built for trust and leads.",
+    features: ["Service sections", "Quote forms", "WhatsApp integration"],
+    tech: "React / Tailwind",
+    timeframe: "7–12 days",
+    price: "₹20,000+",
+    demo: "https://patwa-bartan.vercel.app/",
+  },
+  {
+    id: "stationery-website",
+    title: "Stationery Website",
+    icon: "🛒",
+    description: "Modern company websites and store interfaces for stationery.",
+    features: ["Service sections", "Quote form", "WhatsApp flow"],
+    tech: "React / Tailwind",
+    timeframe: "6–10 days",
+    price: "₹20,000+",
+    demo: "https://stationery-shops.netlify.app/",
+  },
+  {
+    id: "ecommerce-website",
+    title: "E-Commerce Website",
+    icon: "◇",
+    description: "Complete online stores with payments and order management.",
+    features: ["Secure checkout", "Order tracking", "Inventory management"],
+    tech: "Next.js / Stripe",
+    timeframe: "15–25 days",
+    price: "₹55,000+",
+    demo: "https://deep-automobile.netlify.app/",
+  },
+  {
+    id: "restaurant-website",
+    title: "Restaurant Website",
+    icon: "🍴",
+    description: "Menu, booking and ordering experiences for restaurants.",
+    features: ["Online ordering", "Table booking", "Gallery & menu"],
+    tech: "React / Firebase",
+    timeframe: "7–12 days",
+    price: "₹22,000+",
+    demo: "https://restaurant-demo.netlify.app",
+  },
+  {
+    id: "hospital-website",
+    title: "Hospital Website",
+    icon: "🏥",
+    description: "Appointment-focused healthcare websites with clean UX.",
+    features: ["Doctor profiles", "Booking system", "Patient information"],
+    tech: "Next.js / CMS",
+    timeframe: "8–14 days",
+    price: "₹28,000+",
+    demo: "https://hospital-demo.netlify.app",
+  },
+  {
+    id: "college-website",
+    title: "College Website",
+    icon: "🎓",
+    description: "Complete educational websites for institutions.",
+    features: ["Admissions pages", "News updates", "Course information"],
+    tech: "Next.js / CMS",
+    timeframe: "10–16 days",
+    price: "₹45,000+",
+    demo: "https://college-demo.netlify.app",
+  },
+  {
+    id: "school-website",
+    title: "School Website",
+    icon: "🎒",
+    description: "Admission, notices, gallery and student-friendly pages.",
+    features: ["Responsive pages", "News updates", "Student portal"],
+    tech: "Next.js / CMS",
+    timeframe: "8–14 days",
+    price: "₹24,000+",
+    demo: "https://school-demo.netlify.app",
+  },
 ];
 
-const serviceCategories = [
-  { name: "Website Development", icon: MonitorSmartphone, description: "Fast, premium and scalable websites for modern brands." },
-  { name: "Mobile App Development", icon: Smartphone, description: "Cross-platform apps for product launches and field teams." },
-  { name: "Dashboard Systems", icon: BarChart3, description: "Custom analytics dashboards for teams and operations." },
-  { name: "E-commerce Solutions", icon: ShoppingBag, description: "Storefronts, carts, and checkout flows built for conversions." },
+const faqList = [
+  {
+    question: "How long does a project take?",
+    answer: "Most standard websites take 7–14 days, while complex custom apps take 15–25 days depending on features.",
+  },
+  {
+    question: "Can I request changes after delivery?",
+    answer: "Yes! All our packages include revision cycles and post-launch support to ensure total satisfaction.",
+  },
+  {
+    question: "Do you provide maintenance?",
+    answer: "We offer monthly, quarterly, and annual maintenance plans covering updates, security, and hosting care.",
+  },
+  {
+    question: "Can you build custom dashboards and apps?",
+    answer: "Absolutely. We specialize in custom web apps, admin dashboards, and mobile applications tailored to your workflow.",
+  },
 ];
-
-const whyChooseUs = [
-  { title: "Fast Delivery", description: "Launch-ready work with clear milestones and rapid execution.", icon: Rocket },
-  { title: "Premium Quality", description: "Pixel-perfect interfaces and resilient architecture for growth.", icon: BadgeCheck },
-  { title: "Clean Code", description: "Maintainable systems designed for long-term scaling.", icon: Blocks },
-  { title: "Responsive Design", description: "Beautiful experiences that feel natural on every screen.", icon: MonitorSmartphone },
-  { title: "SEO Friendly", description: "Built for visibility, indexing, and performance from day one.", icon: Search },
-  { title: "Lifetime Support", description: "Ongoing help, updates, and deployment guidance whenever needed.", icon: Briefcase },
-  { title: "Money Back Guarantee", description: "Confidence backed by transparent delivery and quality commitment.", icon: CircleDollarSign },
-  { title: "Secure Coding", description: "Modern safeguards, secure auth, and audit-friendly practices.", icon: ShieldCheck },
-];
-
-const processSteps = [
-  { title: "Requirement Gathering", description: "We collect goals, audience, features, and business constraints." },
-  { title: "Planning", description: "We define milestones, flows, architecture, and delivery scope." },
-  { title: "Wireframe", description: "We sketch the experience and align priorities before building." },
-  { title: "UI Design", description: "We render polished screens that feel premium and conversion-friendly." },
-  { title: "Development", description: "We implement the product with modern, scalable engineering." },
-  { title: "Testing", description: "We validate performance, responsiveness, and quality across devices." },
-  { title: "Deployment", description: "We launch with support for hosting, SEO, analytics, and maintenance." },
-  { title: "Maintenance", description: "We keep the product secure, updated, and future-ready." },
-];
-
-const techStack = [
-  { name: "React", icon: Cpu },
-  { name: "Next.js", icon: Zap },
-  { name: "Node.js", icon: Database },
-  { name: "Express", icon: Layers3 },
-  { name: "MongoDB", icon: Database },
-  { name: "Firebase", icon: Cloud },
-  { name: "Python", icon: BrainIcon },
-  { name: "Java", icon: Cpu },
-  { name: "Flutter", icon: Smartphone },
-  { name: "WordPress", icon: Building2 },
-  { name: "AWS", icon: Cloud },
-  { name: "Git", icon: GitIcon },
-  { name: "GitHub", icon: GitIcon },
-  { name: "OpenAI", icon: Bot },
-  { name: "Gemini", icon: Sparkles },
-  
-];
-
-const featuredProjects = [
-];
-
-const industries = ["Healthcare", "Education", "Restaurant", "Hospital", "Finance", "Construction", "Government", "Real Estate", "Travel", "NGO"];
-
-const pricingPlans = [
-  { name: "Starter", price: "₹15,000", description: "Perfect for quick launches and single-page growth projects.", features: ["Landing page", "Basic SEO", "1 revision cycle"], featured: false },
-  { name: "Professional", price: "₹40,000", description: "Ideal for business websites and dashboards with premium polish.", features: ["Multi-page build", "CMS-ready setup", "Priority support"], featured: true },
-  { name: "Enterprise", price: "₹90,000+", description: "For complex systems, automation, and full-scale digital delivery.", features: ["Custom modules", "Advanced integrations", "Dedicated roadmap"], featured: false },
-];
-
-const faqItems = [
-  { question: "How fast can a project start?", answer: "Most projects begin within 2-3 working days after discovery and scope confirmation." },
-  { question: "Do you build custom dashboards and apps?", answer: "Yes, we create custom dashboards, web apps, and mobile experiences with clean architecture." },
-  { question: "Can I request a quote for a small business website?", answer: "Absolutely. We support startups, local businesses, and large teams with tailored quote options." },
-  { question: "Do you provide maintenance after launch?", answer: "Yes, we offer support, updates, and performance care after deployment." },
-];
-
-const testimonials = [
-  { name: "Aarav Sharma", company: "Bright Labs", country: "India", rating: 5, review: "The team delivered a polished digital experience faster than expected and the design quality felt premium." },
-  { name: "Mina Patel", company: "Northfield Health", country: "Canada", rating: 5, review: "Their process was clear, thoughtful, and the product felt incredibly modern from day one." },
-  { name: "Daniel Cruz", company: "Atlas Studio", country: "UK", rating: 5, review: "We launched a custom dashboard with confidence thanks to their engineering and design workflow." },
-];
-
-function BrainIcon(props) {
-  return <Cpu {...props} />;
-}
-
-function GitIcon(props) {
-  return <Sparkles {...props} />;
-}
 
 function BusinessPage() {
-  const [stats, setStats] = useState({ projects: 0, clients: 0, countries: 0, satisfaction: 0 });
-  const [activeTestimonial, setActiveTestimonial] = useState(0);
-  const [activeFaq, setActiveFaq] = useState(0);
-  const [quote, setQuote] = useState({ websiteType: "Business Website", pages: "5", features: "Basic SEO", hosting: "Cloud", maintenance: "Monthly" });
-  const [contactForm, setContactForm] = useState({ name: "", email: "", phone: "", budget: "", timeline: "", message: "" });
+  const [activeFaq, setActiveFaq] = useState(null);
+  const [contactForm, setContactForm] = useState({ name: "", email: "", phone: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    const targets = { projects: 500, clients: 120, countries: 15, satisfaction: 98 };
-    const duration = 1400;
-    const start = performance.now();
+  const toggleFaq = (index) => {
+    setActiveFaq(activeFaq === index ? null : index);
+  };
 
-    const step = (now) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setStats({
-        projects: Math.round(targets.projects * eased),
-        clients: Math.round(targets.clients * eased),
-        countries: Math.round(targets.countries * eased),
-        satisfaction: Math.round(targets.satisfaction * eased),
-      });
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
-    };
-
-    const frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveTestimonial((current) => (current + 1) % testimonials.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const estimatedPrice = useMemo(() => {
-    const pageValue = Number(quote.pages || 1) * 1800;
-    const featureValue = quote.features === "Advanced SEO" ? 6000 : quote.features === "E-commerce" ? 9000 : 3000;
-    const hostingValue = quote.hosting === "Cloud" ? 2500 : quote.hosting === "Dedicated" ? 7000 : 1200;
-    const maintenanceValue = quote.maintenance === "Monthly" ? 4000 : quote.maintenance === "Quarterly" ? 1800 : 1000;
-    return pageValue + featureValue + hostingValue + maintenanceValue;
-  }, [quote]);
-
-  const handleContactSubmit = (event) => {
-    event.preventDefault();
+  const handleContactSubmit = (e) => {
+    e.preventDefault();
     setSubmitted(true);
+    setTimeout(() => setSubmitted(false), 5000);
+    setContactForm({ name: "", email: "", phone: "", message: "" });
   };
 
   return (
-    <main className="business-page">
-      <section className="business-hero" aria-label="Business Studio hero">
-        <div className="business-hero-backdrop" aria-hidden="true">
-          <span className="shape shape-one" />
-          <span className="shape shape-two" />
-          <span className="shape shape-three" />
-        </div>
-        <div className="business-hero-content">
-          <span className="section-kicker">Business Studio</span>
-          <h1>Premium software agency for founders, brands, and fast-moving teams.</h1>
-          <p>From polished websites and mobile apps to smart dashboards and automation, we design and ship business-ready digital products with clarity, speed, and enterprise-grade polish.</p>
-          <div className="hero-actions">
-            <Link to="/request-quote" className="hero-cta">Get Free Quote</Link>
-            <Link to="/" className="hero-cta secondary">View Portfolio</Link>
-          </div>
-          <div className="hero-highlights" aria-label="Key statistics">
-            <div className="hero-highlight-card">
-              <strong>4.9/5</strong>
-              <span>Client Rating</span>
-            </div>
-            <div className="hero-highlight-card">
-              <strong>500+</strong>
-              <span>Happy Clients</span>
-            </div>
-            <div className="hero-highlight-card">
-              <strong>15+</strong>
-              <span>Years Experience</span>
-            </div>
-            <div className="hero-highlight-card">
-              <strong>24/7</strong>
-              <span>Support</span>
-            </div>
-          </div>
-          <div className="hero-logo-row" aria-label="Technologies we use">
-            <span>React</span>
-            <span>Next.js</span>
-            <span>Firebase</span>
-            <span>Flutter</span>
-            <span>Node.js</span>
-          </div>
-        </div>
-      </section>
+    <main className="biz-page-wrapper">
+      {/* ================= HERO SECTION ================= */}
+      <header className="biz-hero">
+        <div className="biz-container">
+          <div className="biz-hero-grid">
+            <div className="biz-hero-content">
+              <div className="biz-eyebrow-pill">BUSINESS & IT SOLUTIONS</div>
 
-      <section className="business-section stats-section">
-        <div className="stats-grid">
-          <article className="stat-card">
-            <strong>{stats.projects}+</strong>
-            <span>Projects</span>
-          </article>
-          <article className="stat-card">
-            <strong>{stats.clients}+</strong>
-            <span>Clients</span>
-          </article>
-          <article className="stat-card">
-            <strong>{stats.countries}+</strong>
-            <span>Countries</span>
-          </article>
-          <article className="stat-card">
-            <strong>{stats.satisfaction}%</strong>
-            <span>Client Satisfaction</span>
-          </article>
-        </div>
-      </section>
+              <h1>
+                Smart IT solutions <br />
+                for <span>modern businesses.</span>
+              </h1>
 
-      <section className="business-section">
-        <div className="section-heading">
-          <span className="section-kicker">Core Business Services</span>
-          <h2>Focused service packages for your business goals</h2>
-          <p>These offerings are tailored for business websites, apps, dashboards, and commerce platforms with premium delivery.</p>
-        </div>
-        <div className="service-category-grid">
-          {serviceCategories.map(({ name, description, icon: Icon }) => (
-            <article className="service-category-card" key={name}>
-              <Icon size={24} />
-              <h3>{name}</h3>
-              <p>{description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+              <p>
+                We design, develop and deliver powerful digital solutions
+                that help businesses build better experiences, streamline
+                operations and grow with confidence.
+              </p>
 
-      <section className="business-section alt">
-        <div className="section-heading">
-          <span className="section-kicker">Business Service Options</span>
-          <h2>Ten core service offerings for your business</h2>
-          <p>Only the key services you asked for are shown here, with clear details and quote actions for each business offering.</p>
-        </div>
-        <div className="service-grid">
-          {businessServices.map(([title, Icon, description, features, technology, delivery, price, demo]) => (
-            <article className="service-card" key={title}>
-              <div className="service-icon-wrap">
-                <Icon size={28} />
+              <div className="biz-hero-buttons">
+                <Link to="/request-quote" className="biz-btn biz-btn-primary">
+                  Request a Quote →
+                </Link>
+                <a href="#services-catalogue" className="biz-btn biz-btn-secondary">
+                  View Services
+                </a>
               </div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-              <ul className="service-features">
-                {features.map((feature) => (
-                  <li key={feature}>{feature}</li>
-                ))}
-              </ul>
-              <div className="service-meta">
-                <div>
-                  <span>Technology</span>
-                  <strong>{technology}</strong>
+
+              <div className="biz-hero-features">
+                <div className="biz-feature-item">
+                  <Rocket size={18} />
+                  <span>Fast Delivery</span>
                 </div>
-                <div>
-                  <span>Delivery</span>
-                  <strong>{delivery}</strong>
+                <div className="biz-feature-item">
+                  <ShieldCheck size={18} />
+                  <span>Secure & Reliable</span>
                 </div>
-                <div>
-                  <span>Starting</span>
-                  <strong>{price}</strong>
+                <div className="biz-feature-item">
+                  <Headset size={18} />
+                  <span>24/7 Support</span>
+                </div>
+                <div className="biz-feature-item">
+                  <TrendingUp size={18} />
+                  <span>Scalable Solutions</span>
                 </div>
               </div>
-              <div className="service-actions">
-
-  <Link
-    to={`/service/${encodeURIComponent(title)}`}
-    className="service-link"
-  >
-    See Details
-  </Link>
-
-  <a
-  href={demo}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="service-demo"
->
-  Demo
-</a>
-
-  <Link
-    to={`/request-quote?source=business&service=${encodeURIComponent(title)}`}
-    className="service-cta"
-  >
-    Request Quote
-  </Link>
-
-</div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="business-section why-section" aria-labelledby="why-heading">
-        <div className="section-heading">
-          <span className="section-kicker">Why Choose Us</span>
-          <h2 id="why-heading">Built for quality, speed, and long-term trust</h2>
-        </div>
-        <div className="why-grid">
-          {whyChooseUs.map(({ title, description, icon: Icon }) => (
-            <article className="why-card" key={title}>
-              <div className="why-icon-wrap" aria-hidden="true">
-                <Icon size={22} />
-              </div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="business-section process-section">
-        <div className="section-heading">
-          <span className="section-kicker">Development Process</span>
-          <h2>A structured delivery path from idea to launch</h2>
-        </div>
-        <div className="process-grid">
-          {processSteps.map((step, index) => (
-            <article className="process-card" key={step.title}>
-              <div className="process-index">0{index + 1}</div>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="business-section tech-section" aria-labelledby="tech-heading">
-        <div className="section-heading">
-          <span className="section-kicker">Technology Stack</span>
-          <h2 id="tech-heading">Modern tools for robust, scalable delivery</h2>
-          <p>We use the latest frameworks and platforms to build fast, maintainable, and scalable products.</p>
-        </div>
-        <div className="tech-grid" role="list" aria-label="Technology stack">
-          {techStack.map(({ name, icon: Icon }) => (
-            <div className="tech-pill" key={name} role="listitem">
-              <Icon size={16} aria-hidden="true" />
-              <span>{name}</span>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <section className="business-section portfolio-section">
-        <div className="section-heading">
-          <span className="section-kicker">Portfolio</span>
-          <h2>Selected work that blends strategy and execution</h2>
-        </div>
-        <div className="portfolio-grid">
-          {featuredProjects.map((project) => (
-            <article className="portfolio-card" key={project.name}>
-              <img src={project.image} alt={project.name} loading="lazy" decoding="async" />
-              <div className="portfolio-card-body">
-                <h3>{project.name}</h3>
-                <p>{project.technology}</p>
-                <div className="portfolio-actions">
+            {/* 3D Visual Illustration (Matching Uploaded Design) */}
+            <div className="biz-hero-visual">
+              <div className="orb-bg"></div>
 
-  <a
-  href={project.demo}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="portfolio-link"
->
-  Live Demo
-</a>
-
-  <a
-    href={project.github}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="portfolio-link"
-  >
-    GitHub
-  </a>
-
-  <Link
-    to={project.caseStudy}
-    className="portfolio-link"
-  >
-    Case Study
-  </Link>
-
-</div>
+              <div className="floating-badge badge-pie">
+                <PieChart size={20} />
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
+              <div className="floating-badge badge-users">
+                <Users size={20} />
+              </div>
+              <div className="floating-badge badge-settings">
+                <Settings size={20} />
+              </div>
 
-      <section className="business-section industries-section">
-        <div className="section-heading">
-          <span className="section-kicker">Industries We Serve</span>
-          <h2>Trusted by modern organizations across diverse markets</h2>
-        </div>
-        <div className="industry-grid">
-          {industries.map((industry) => (
-            <div className="industry-pill" key={industry}>{industry}</div>
-          ))}
-        </div>
-      </section>
+              <div className="graphic-stage">
+                <svg viewBox="0 0 500 420" className="hero-3d-svg">
+                  <defs>
+                    <linearGradient id="blueTower" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#3b82f6" />
+                      <stop offset="100%" stopColor="#1d4ed8" />
+                    </linearGradient>
+                    <linearGradient id="purpleBriefcase" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#8b5cf6" />
+                      <stop offset="100%" stopColor="#6d28d9" />
+                    </linearGradient>
+                    <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur stdDeviation="8" result="blur" />
+                      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                    </filter>
+                  </defs>
 
-      <section className="business-section pricing-section">
-        <div className="section-heading">
-          <span className="section-kicker">Pricing Plans</span>
-          <h2>Flexible options for every stage of growth</h2>
-        </div>
-        <div className="pricing-grid">
-          {pricingPlans.map((plan) => (
-            <article className={`pricing-card ${plan.featured ? "featured" : ""}`} key={plan.name}>
-              {plan.featured ? <span className="popular-badge">Most Popular</span> : null}
-              <h3>{plan.name}</h3>
-              <p>{plan.description}</p>
-              <strong>{plan.price}</strong>
-              <ul>
-                {plan.features.map((feature) => (
-                  <li key={feature}><CheckCircle2 size={16} /> {feature}</li>
-                ))}
-              </ul>
-              <Link to="/request-quote" className="hero-cta">Choose Plan</Link>
-            </article>
-          ))}
-        </div>
-      </section>
+                  {/* Stage Base */}
+                  <ellipse cx="250" cy="330" rx="190" ry="65" fill="#0b1739" stroke="#1d4ed8" strokeWidth="2.5" />
+                  <ellipse cx="250" cy="330" rx="165" ry="52" fill="#0f214d" stroke="#3b82f6" strokeWidth="2" filter="url(#neonGlow)" />
 
-      <section className="business-section calculator-section">
-        <div className="section-heading">
-          <span className="section-kicker">Quote Calculator</span>
-          <h2>Estimate your project investment instantly</h2>
-        </div>
-        <div className="calculator-grid">
-          <div className="calculator-form-card">
-            <label>
-              <span>Website Type</span>
-              <select value={quote.websiteType} onChange={(event) => setQuote((current) => ({ ...current, websiteType: event.target.value }))}>
-                <option>Business Website</option>
-                <option>Portfolio Website</option>
-                <option>E-commerce Store</option>
-                <option>Custom Web App</option>
-              </select>
-            </label>
-            <label>
-              <span>Pages</span>
-              <select value={quote.pages} onChange={(event) => setQuote((current) => ({ ...current, pages: event.target.value }))}>
-                <option value="3">3 Pages</option>
-                <option value="5">5 Pages</option>
-                <option value="8">8 Pages</option>
-                <option value="12">12+ Pages</option>
-              </select>
-            </label>
-            <label>
-              <span>Features</span>
-              <select value={quote.features} onChange={(event) => setQuote((current) => ({ ...current, features: event.target.value }))}>
-                <option>Basic SEO</option>
-                <option>Advanced SEO</option>
-                <option>E-commerce</option>
-                <option>Automation</option>
-              </select>
-            </label>
-            <label>
-              <span>Hosting</span>
-              <select value={quote.hosting} onChange={(event) => setQuote((current) => ({ ...current, hosting: event.target.value }))}>
-                <option>Shared</option>
-                <option>Cloud</option>
-                <option>Dedicated</option>
-              </select>
-            </label>
-            <label>
-              <span>Maintenance</span>
-              <select value={quote.maintenance} onChange={(event) => setQuote((current) => ({ ...current, maintenance: event.target.value }))}>
-                <option>Monthly</option>
-                <option>Quarterly</option>
-                <option>One-Time</option>
-              </select>
-            </label>
-          </div>
-          <div className="calculator-result-card">
-            <span className="section-kicker">Estimated Investment</span>
-            <h3>₹{estimatedPrice.toLocaleString()}</h3>
-            <p>This estimate includes strategy, design, development, hosting consideration, and optional support coverage.</p>
-            <div className="quote-breakdown">
-              <div><span>Project Type</span><strong>{quote.websiteType}</strong></div>
-              <div><span>Pages</span><strong>{quote.pages}</strong></div>
-              <div><span>Features</span><strong>{quote.features}</strong></div>
-              <div><span>Hosting</span><strong>{quote.hosting}</strong></div>
-              <div><span>Support</span><strong>{quote.maintenance}</strong></div>
+                  {/* Main Center Building */}
+                  <path d="M210 290 L210 110 L250 80 L290 110 L290 290 Z" fill="url(#blueTower)" stroke="#60a5fa" strokeWidth="1.5" />
+                  <path d="M250 80 L290 110 L290 290 L250 260 Z" fill="#1e40af" />
+                  {/* Building Windows */}
+                  <g fill="#93c5fd" opacity="0.85">
+                    <rect x="222" y="130" width="10" height="14" rx="2" />
+                    <rect x="236" y="130" width="10" height="14" rx="2" />
+                    <rect x="222" y="152" width="10" height="14" rx="2" />
+                    <rect x="236" y="152" width="10" height="14" rx="2" />
+                    <rect x="222" y="174" width="10" height="14" rx="2" />
+                    <rect x="236" y="174" width="10" height="14" rx="2" />
+                    <rect x="222" y="196" width="10" height="14" rx="2" />
+                    <rect x="236" y="196" width="10" height="14" rx="2" />
+                  </g>
+                  {/* Antenna */}
+                  <line x1="250" y1="80" x2="250" y2="35" stroke="#60a5fa" strokeWidth="3" />
+                  <circle cx="250" cy="33" r="4" fill="#93c5fd" filter="url(#neonGlow)" />
+
+                  {/* Side Buildings */}
+                  <path d="M140 310 L140 180 L185 155 L210 170 L210 310 Z" fill="url(#blueTower)" opacity="0.9" />
+                  <path d="M290 310 L290 160 L335 135 L360 150 L360 310 Z" fill="url(#blueTower)" opacity="0.9" />
+
+                  {/* Briefcase in Front */}
+                  <g transform="translate(185, 235)">
+                    <rect x="0" y="15" width="65" height="46" rx="8" fill="url(#purpleBriefcase)" stroke="#c084fc" strokeWidth="2" />
+                    <path d="M22 15 L22 7 C22 4 25 2 29 2 L36 2 C40 2 43 4 43 7 L43 15" fill="none" stroke="#e9d5ff" strokeWidth="3" />
+                    <rect x="26" y="32" width="13" height="11" rx="2" fill="#facc15" />
+                  </g>
+
+                  {/* Growth Bar Chart (Right Front) */}
+                  <g transform="translate(315, 230)">
+                    <rect x="0" y="45" width="12" height="35" rx="3" fill="#2563eb" />
+                    <rect x="16" y="30" width="12" height="50" rx="3" fill="#3b82f6" />
+                    <rect x="32" y="12" width="12" height="68" rx="3" fill="#60a5fa" />
+                    <rect x="48" y="-8" width="12" height="88" rx="3" fill="#93c5fd" filter="url(#neonGlow)" />
+                    {/* Arrow */}
+                    <path d="M-8 55 Q 20 10 65 -20" fill="none" stroke="#60a5fa" strokeWidth="3.5" strokeLinecap="round" />
+                    <polygon points="65,-25 72,-14 58,-14" fill="#60a5fa" />
+                  </g>
+                </svg>
+              </div>
             </div>
-            <Link to="/request-quote" className="hero-cta">Request Custom Quote</Link>
+          </div>
+        </div>
+      </header>
+
+      {/* ================= CORE SERVICES ================= */}
+      <section className="biz-section">
+        <div className="biz-container">
+          <div className="biz-section-heading">
+            <div className="biz-eyebrow-pill">WHAT WE OFFER</div>
+            <h2>End-to-end digital solutions</h2>
+            <p>Everything your business needs to build, launch and grow digitally.</p>
+          </div>
+
+          <div className="biz-services-grid">
+            <div className="biz-service-card">
+              <div className="biz-service-icon">⌘</div>
+              <h3>Website Development</h3>
+              <p>Fast, modern and scalable websites built around your business goals.</p>
+            </div>
+
+            <div className="biz-service-card">
+              <div className="biz-service-icon">▣</div>
+              <h3>Mobile App Development</h3>
+              <p>Custom applications for Android and iOS experiences.</p>
+            </div>
+
+            <div className="biz-service-card">
+              <div className="biz-service-icon">▥</div>
+              <h3>Dashboard & Web Apps</h3>
+              <p>Powerful interfaces to manage business data and operations.</p>
+            </div>
+
+            <div className="biz-service-card">
+              <div className="biz-service-icon">◇</div>
+              <h3>E-Commerce Solutions</h3>
+              <p>Secure online stores designed for conversions and growth.</p>
+            </div>
+
+            <div className="biz-service-card">
+              <div className="biz-service-icon">⚙</div>
+              <h3>Custom Software</h3>
+              <p>Tailored software built specifically around your workflow.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="business-section testimonials-section">
-        <div className="section-heading">
-          <span className="section-kicker">Testimonials</span>
-          <h2>What clients say about working with us</h2>
-        </div>
-        <div className="testimonial-card">
-          <div className="testimonial-nav">
-            <button type="button" onClick={() => setActiveTestimonial((current) => (current === 0 ? testimonials.length - 1 : current - 1))}><ChevronLeft size={18} /></button>
-            <button type="button" onClick={() => setActiveTestimonial((current) => (current + 1) % testimonials.length)}><ChevronRight size={18} /></button>
+      {/* ================= SERVICE CATALOGUE ================= */}
+      <section className="biz-section biz-catalogue-bg" id="services-catalogue">
+        <div className="biz-container">
+          <div className="biz-section-heading">
+            <div className="biz-eyebrow-pill">SERVICE CATALOGUE</div>
+            <h2>Solutions built for real business needs</h2>
+            <p>Choose a ready-to-start solution or request a custom implementation.</p>
           </div>
-          <div className="testimonial-stars">
-            {Array.from({ length: testimonials[activeTestimonial].rating }).map((_, index) => (
-              <Star key={`${testimonials[activeTestimonial].name}-${index}`} size={16} fill="currentColor" />
+
+          <div className="biz-catalogue-grid">
+            {catalogueProducts.map((product) => (
+              <div className="biz-product-card" key={product.id}>
+                <div className="biz-product-icon">{product.icon}</div>
+                <h3>{product.title}</h3>
+                <p>{product.description}</p>
+
+                <ul className="biz-product-list">
+                  {product.features.map((feature, i) => (
+                    <li key={i}>{feature}</li>
+                  ))}
+                </ul>
+
+                <div className="biz-product-meta">
+                  <span>{product.tech}</span>
+                  <strong>{product.timeframe}</strong>
+                </div>
+
+                <div className="biz-product-actions">
+                  <Link to={`/service/${encodeURIComponent(product.title)}`} className="biz-act-btn details">
+                    See Details
+                  </Link>
+
+                  {/* PRESERVED DEMO WEBSITE BACKEND LINK */}
+                  <a
+                    href={product.demo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="biz-act-btn demo"
+                  >
+                    Demo
+                  </a>
+
+                  <Link
+                    to={`/request-quote?source=business&service=${encodeURIComponent(product.title)}`}
+                    className="biz-act-btn quote"
+                  >
+                    Request Quote
+                  </Link>
+                </div>
+              </div>
             ))}
           </div>
-          <p>“{testimonials[activeTestimonial].review}”</p>
-          <strong>{testimonials[activeTestimonial].name}</strong>
-          <span>{testimonials[activeTestimonial].company} • {testimonials[activeTestimonial].country}</span>
         </div>
       </section>
 
-      <section className="business-section faq-section" aria-labelledby="faq-heading">
-        <div className="section-heading">
-          <span className="section-kicker">FAQ</span>
-          <h2 id="faq-heading">Answers for common questions before we start</h2>
-        </div>
-        <div className="faq-list" role="list">
-          {faqItems.map((item, index) => (
-            <article className={`faq-item ${activeFaq === index ? "open" : ""}`} key={item.question} role="listitem">
-              <button
-                type="button"
-                onClick={() => setActiveFaq(activeFaq === index ? -1 : index)}
-                aria-expanded={activeFaq === index}
-                aria-controls={`faq-answer-${index}`}
-              >
-                <span>{item.question}</span>
-                <ChevronDown size={18} aria-hidden="true" />
-              </button>
-              <div className="faq-answer" id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-btn-${index}`}>
-                <p>{item.answer}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      {/* ================= PROCESS ================= */}
+      <section className="biz-section">
+        <div className="biz-container">
+          <div className="biz-section-heading">
+            <div className="biz-eyebrow-pill">OUR PROCESS</div>
+            <h2>From idea to launch</h2>
+            <p>A simple and transparent process designed to keep every project on track.</p>
+          </div>
 
-      <section className="business-section contact-section">
-        <div className="section-heading">
-          <span className="section-kicker">Contact</span>
-          <h2>Start your next project with a premium digital partner</h2>
-        </div>
-        <div className="contact-grid">
-          <form className="contact-form" onSubmit={handleContactSubmit}>
-            <label>
-              <span>Name</span>
-              <input value={contactForm.name} onChange={(event) => setContactForm((current) => ({ ...current, name: event.target.value }))} placeholder="Your name" required />
-            </label>
-            <label>
-              <span>Email</span>
-              <input type="email" value={contactForm.email} onChange={(event) => setContactForm((current) => ({ ...current, email: event.target.value }))} placeholder="Email address" required />
-            </label>
-            <label>
-              <span>Phone</span>
-              <input value={contactForm.phone} onChange={(event) => setContactForm((current) => ({ ...current, phone: event.target.value }))} placeholder="Phone number" />
-            </label>
-            <label>
-              <span>Budget</span>
-              <input value={contactForm.budget} onChange={(event) => setContactForm((current) => ({ ...current, budget: event.target.value }))} placeholder="Estimated budget" />
-            </label>
-            <label>
-              <span>Timeline</span>
-              <input value={contactForm.timeline} onChange={(event) => setContactForm((current) => ({ ...current, timeline: event.target.value }))} placeholder="Preferred timeline" />
-            </label>
-            <label>
-              <span>Project Description</span>
-              <textarea value={contactForm.message} onChange={(event) => setContactForm((current) => ({ ...current, message: event.target.value }))} placeholder="Tell us about your idea" required />
-            </label>
-            <label className="attachment-field">
-              <span>Attachment Upload</span>
-              <input type="file" />
-            </label>
-            <button type="submit" className="hero-cta"><Send size={16} /> Request Quote</button>
-            {submitted ? <p className="form-success">Thanks! We will get back to you with a tailored proposal shortly.</p> : null}
-          </form>
-          <div className="contact-side-card">
-            <div className="contact-card-pill"><PhoneCall size={16} /> +91 98765 43210</div>
-            <div className="contact-card-pill"><Mail size={16} /> hello@smartprojecthub.com</div>
-            <div className="contact-card-pill"><TimerReset size={16} /> 24x7 Support</div>
-            <div className="contact-card-pill"><Play size={16} /> Quick Consultation</div>
+          <div className="biz-process-grid">
+            <div className="biz-process-step">
+              <div className="biz-process-number">01</div>
+              <h3>Discovery</h3>
+              <p>Understand your goals and requirements.</p>
+            </div>
+
+            <div className="biz-process-step">
+              <div className="biz-process-number">02</div>
+              <h3>Planning</h3>
+              <p>Create roadmap, features and strategy.</p>
+            </div>
+
+            <div className="biz-process-step">
+              <div className="biz-process-number">03</div>
+              <h3>Design & Build</h3>
+              <p>Develop a modern and scalable solution.</p>
+            </div>
+
+            <div className="biz-process-step">
+              <div className="biz-process-number">04</div>
+              <h3>Testing</h3>
+              <p>Validate performance and quality.</p>
+            </div>
+
+            <div className="biz-process-step">
+              <div className="biz-process-number">05</div>
+              <h3>Launch</h3>
+              <p>Deploy and provide ongoing support.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="business-section cta-banner">
-        <div>
-          <span className="section-kicker">Ready to Start?</span>
-          <h2>Ready to start your next project with a premium agency partner?</h2>
+      {/* ================= WHY CHOOSE US ================= */}
+      <section className="biz-section biz-why-dark">
+        <div className="biz-container">
+          <div className="biz-section-heading">
+            <div className="biz-eyebrow-pill">WHY CHOOSE US</div>
+            <h2>Built for quality, speed and trust.</h2>
+            <p>We focus on delivering useful digital products, not unnecessary complexity.</p>
+          </div>
+
+          <div className="biz-why-grid">
+            <div className="biz-why-card">
+              <div className="biz-why-icon">⚡</div>
+              <h3>Fast Delivery</h3>
+              <p>Efficient development without compromising quality.</p>
+            </div>
+
+            <div className="biz-why-card">
+              <div className="biz-why-icon">◉</div>
+              <h3>Premium Quality</h3>
+              <p>Clean design and reliable implementation.</p>
+            </div>
+
+            <div className="biz-why-card">
+              <div className="biz-why-icon">↗</div>
+              <h3>Scalable Code</h3>
+              <p>Solutions designed to grow with your business.</p>
+            </div>
+
+            <div className="biz-why-card">
+              <div className="biz-why-icon">🔒</div>
+              <h3>Secure Solutions</h3>
+              <p>Security and reliability considered from day one.</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="business-section footer-cta">
-        <div>
-          <span className="section-kicker">Business Focused</span>
-          <h3>Let’s shape a stronger digital presence for your business.</h3>
+      {/* ================= PRICING ================= */}
+      <section className="biz-section">
+        <div className="biz-container">
+          <div className="biz-section-heading">
+            <div className="biz-eyebrow-pill">PRICING PLANS</div>
+            <h2>Flexible options for every stage</h2>
+            <p>Starting packages for common requirements. Custom projects can be quoted separately.</p>
+          </div>
+
+          <div className="biz-pricing-grid">
+            <div className="biz-pricing-card">
+              <h3>Starter</h3>
+              <p className="biz-pricing-desc">For simple websites and small projects.</p>
+              <div className="biz-price">₹15,000</div>
+              <ul className="biz-pricing-list">
+                <li>Landing page</li>
+                <li>Basic SEO</li>
+                <li>Responsive design</li>
+              </ul>
+              <Link to="/request-quote?plan=Starter" className="biz-price-btn">
+                Choose Plan
+              </Link>
+            </div>
+
+            <div className="biz-pricing-card popular">
+              <span className="popular-tag">MOST POPULAR</span>
+              <h3>Professional</h3>
+              <p className="biz-pricing-desc">For business websites and applications.</p>
+              <div className="biz-price">₹40,000</div>
+              <ul className="biz-pricing-list">
+                <li>Multi-page build</li>
+                <li>CMS integration</li>
+                <li>Priority support</li>
+                <li>Revision cycles</li>
+              </ul>
+              <Link to="/request-quote?plan=Professional" className="biz-price-btn">
+                Choose Plan
+              </Link>
+            </div>
+
+            <div className="biz-pricing-card">
+              <h3>Enterprise</h3>
+              <p className="biz-pricing-desc">For custom systems and scaling businesses.</p>
+              <div className="biz-price">₹90,000+</div>
+              <ul className="biz-pricing-list">
+                <li>Custom solutions</li>
+                <li>Advanced integrations</li>
+                <li>Dedicated support</li>
+                <li>Scalable architecture</li>
+              </ul>
+              <Link to="/request-quote?plan=Enterprise" className="biz-price-btn">
+                Request Quote
+              </Link>
+            </div>
+          </div>
         </div>
-        <Link to="/request-quote" className="hero-cta">Request Quote</Link>
       </section>
 
-      <div className="floating-actions" aria-label="Quick actions">
-        <a href="https://wa.me/9807353944" target="_blank" rel="noreferrer" className="floating-btn whatsapp"><MessageCircle size={18} /></a>
-        <a href="tel:+919807353944" className="floating-btn call"><PhoneCall size={18} /></a>
-        <a href="mailto:kumaraashis58819.com" className="floating-btn mail"><Mail size={18} /></a>
-        <button type="button" className="floating-btn top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><ArrowRight size={18} /></button>
+      {/* ================= STATS ================= */}
+      <section className="biz-stats-bar">
+        <div className="biz-container">
+          <div className="biz-stats-grid">
+            <div className="biz-stat-item">
+              <strong>500+</strong>
+              <span>Projects Delivered</span>
+            </div>
+            <div className="biz-stat-item">
+              <strong>120+</strong>
+              <span>Happy Clients</span>
+            </div>
+            <div className="biz-stat-item">
+              <strong>15+</strong>
+              <span>Countries Served</span>
+            </div>
+            <div className="biz-stat-item">
+              <strong>98%</strong>
+              <span>Client Satisfaction</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= TESTIMONIAL ================= */}
+      <section className="biz-section">
+        <div className="biz-container">
+          <div className="biz-section-heading">
+            <div className="biz-eyebrow-pill">TESTIMONIALS</div>
+            <h2>What our clients say</h2>
+          </div>
+
+          <div className="biz-testimonial-card">
+            <div className="biz-stars">★★★★★</div>
+            <p>
+              “Smart Project Hub delivered an excellent solution for our business.
+              The team was professional, responsive and understood our requirements.”
+            </p>
+            <strong>Rohit Sharma</strong>
+            <small>CEO, TechNova Solutions</small>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= FAQ + CONTACT ================= */}
+      <section className="biz-section">
+        <div className="biz-container">
+          <div className="biz-faq-contact-grid">
+            <div className="biz-faq-col">
+              <div className="biz-eyebrow-pill">FAQ</div>
+              <h2>Common questions</h2>
+
+              <div className="biz-faq-list">
+                {faqList.map((item, index) => (
+                  <div
+                    className={`biz-faq-item ${activeFaq === index ? "open" : ""}`}
+                    key={index}
+                    onClick={() => toggleFaq(index)}
+                  >
+                    <div className="biz-faq-q">
+                      <span>{item.question}</span>
+                      <ChevronDown size={18} className="biz-faq-arrow" />
+                    </div>
+                    {activeFaq === index && (
+                      <div className="biz-faq-a">
+                        <p>{item.answer}</p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="biz-contact-col">
+              <div className="biz-eyebrow-pill">CONTACT US</div>
+              <h2>Start your next project</h2>
+
+              <form className="biz-contact-form" onSubmit={handleContactSubmit}>
+                <input
+                  type="text"
+                  placeholder="Your name"
+                  value={contactForm.name}
+                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                  required
+                />
+                <input
+                  type="email"
+                  placeholder="Email address"
+                  value={contactForm.email}
+                  onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                  required
+                />
+                <input
+                  type="tel"
+                  placeholder="Phone number"
+                  value={contactForm.phone}
+                  onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                />
+                <textarea
+                  placeholder="Tell us about your project"
+                  value={contactForm.message}
+                  onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                  required
+                ></textarea>
+
+                <button type="submit" className="biz-btn biz-btn-primary" style={{ width: "100%" }}>
+                  Request Quote →
+                </button>
+                {submitted && (
+                  <p className="biz-form-success">
+                    Thank you! We will reach out to you shortly.
+                  </p>
+                )}
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= FLOATING ACTIONS ================= */}
+      <div className="biz-floating-actions">
+        <a href="https://wa.me/9807353944" target="_blank" rel="noreferrer" className="biz-float-btn whatsapp" title="WhatsApp">
+          <MessageCircle size={20} />
+        </a>
+        <a href="tel:+919807353944" className="biz-float-btn call" title="Call Us">
+          <PhoneCall size={20} />
+        </a>
+        <a href="mailto:hello@smartprojecthub.com" className="biz-float-btn mail" title="Email Us">
+          <Mail size={20} />
+        </a>
+        <button
+          type="button"
+          className="biz-float-btn top"
+          title="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <ArrowUp size={20} />
+        </button>
       </div>
     </main>
   );

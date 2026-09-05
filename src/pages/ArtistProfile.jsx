@@ -54,6 +54,10 @@ function ArtistProfile() {
 
   return (
     <main className="artist-profile-page">
+      <div className="artist-coming-soon-notice">
+        <span>🎨 Coming Soon</span>
+        <p>Artist profiles, handmade sketch purchasing, and custom drawing requests are launching soon!</p>
+      </div>
       <section className="artist-hero">
         <img
           src={coverImage}

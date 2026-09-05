@@ -80,7 +80,8 @@ function AppContent() {
 
         <Route path="/reviews" element={<Reviews />} />
 
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/about" element={<Profile />} />
 
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />

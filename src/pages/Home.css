@@ -794,6 +794,93 @@
   transform: scale(1.03);
 }
 
+.coming-soon-kicker {
+  background: rgba(255, 193, 7, 0.15) !important;
+  color: #ffc107 !important;
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  padding: 6px 16px;
+  border-radius: 20px;
+  display: inline-block;
+  font-weight: 600;
+}
+
+.artists-coming-soon-banner {
+  margin: 30px 0 40px 0;
+  padding: 30px;
+  background: linear-gradient(135deg, rgba(88, 166, 255, 0.1), rgba(108, 99, 255, 0.15));
+  border: 1px solid rgba(88, 166, 255, 0.25);
+  border-radius: 24px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.coming-soon-badge-lg {
+  display: inline-block;
+  padding: 6px 18px;
+  background: linear-gradient(135deg, #ff9800, #f44336);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 50px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+}
+
+.artists-coming-soon-banner h3 {
+  font-size: 1.8rem;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.artists-coming-soon-banner p {
+  color: #cad1db;
+  max-width: 650px;
+  margin: 0 auto;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.artist-card.coming-soon-card {
+  position: relative;
+  cursor: not-allowed;
+  opacity: 0.88;
+}
+
+.artist-card.coming-soon-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: rgba(255, 255, 255, .08);
+}
+
+.coming-soon-overlay-badge {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: linear-gradient(135deg, #ff9800, #e91e63);
+  color: white;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+
+.artist-info button.coming-soon-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #8b949e !important;
+  cursor: not-allowed !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.artist-info button.coming-soon-btn:hover {
+  transform: none !important;
+}
+
 @media(max-width:768px){
 
 .artist-card img{

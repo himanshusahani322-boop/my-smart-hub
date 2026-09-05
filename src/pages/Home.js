@@ -211,92 +211,103 @@ function Home() {
       </section>
 
       <section className="artists-section">
-  <div className="section-heading">
-    <span className="section-kicker">Featured Artists</span>
-    <h2>Discover Original Handmade Sketches</h2>
-    <p>
-      Browse artwork from talented artists, purchase original sketches,
-      or request your own custom drawing.
-    </p>
-  </div>
+        <div className="section-heading">
+          <span className="section-kicker coming-soon-kicker">🎨 Coming Soon</span>
+          <h2>Discover Original Handmade Sketches</h2>
+          <p>
+            Browse artwork from talented artists, purchase original sketches,
+            or request your own custom drawing. <strong>(Launching Soon)</strong>
+          </p>
+        </div>
 
-  <div className="artists-grid">
-    <Link to="/artist/artist1" className="artist-card">
-      <img
-        src="/images/artists/artist1/t.jpeg"
-        alt="Artist 1"
-        loading="lazy"
-        decoding="async"
-      />
+        <div className="artists-coming-soon-banner">
+          <div className="coming-soon-badge-lg">✨ Launching Soon</div>
+          <h3>Custom Sketches & Artist Marketplace</h3>
+          <p>
+            We are onboarding professional sketch and portrait artists. Full artist profiles, artwork galleries, and custom sketch requests will be available here soon!
+          </p>
+        </div>
 
-      <div className="artist-info">
-        <h3>Artist One</h3>
+        <div className="artists-grid">
+          <div className="artist-card coming-soon-card">
+            <span className="coming-soon-overlay-badge">Coming Soon</span>
+            <img
+              src="/images/artists/artist1/t.jpeg"
+              alt="Artist 1"
+              loading="lazy"
+              decoding="async"
+            />
 
-        <p>
-          Pencil Portrait & Realistic Sketch Artist
-        </p>
+            <div className="artist-info">
+              <h3>Artist One</h3>
 
-        <ul>
-          <li>✔ Original Handmade Sketches</li>
-          <li>✔ Custom Portrait Artist</li>
-          <li>✔ Premium Artwork</li>
-        </ul>
+              <p>
+                Pencil Portrait & Realistic Sketch Artist
+              </p>
 
-        <button>View Gallery</button>
-      </div>
-    </Link>
+              <ul>
+                <li>✔ Original Handmade Sketches</li>
+                <li>✔ Custom Portrait Artist</li>
+                <li>✔ Premium Artwork</li>
+              </ul>
 
-    <Link to="/artist/artist2" className="artist-card">
-      <img
-        src="/images/artists/artist2/r.jpeg"
-        alt="Artist 2"
-        loading="lazy"
-        decoding="async"
-      />
+              <button className="coming-soon-btn" disabled>Coming Soon</button>
+            </div>
+          </div>
 
-      <div className="artist-info">
-        <h3>Artist Two</h3>
+          <div className="artist-card coming-soon-card">
+            <span className="coming-soon-overlay-badge">Coming Soon</span>
+            <img
+              src="/images/artists/artist2/r.jpeg"
+              alt="Artist 2"
+              loading="lazy"
+              decoding="async"
+            />
 
-        <p>
-          Charcoal & Creative Drawing Artist
-        </p>
+            <div className="artist-info">
+              <h3>Artist Two</h3>
 
-        <ul>
-          <li>✔ Handmade Sketches</li>
-          <li>✔ Gift Portraits</li>
-          <li>✔ Creative Artworks</li>
-        </ul>
+              <p>
+                Charcoal & Creative Drawing Artist
+              </p>
 
-        <button>View Gallery</button>
-      </div>
-    </Link>
+              <ul>
+                <li>✔ Handmade Sketches</li>
+                <li>✔ Gift Portraits</li>
+                <li>✔ Creative Artworks</li>
+              </ul>
 
-    <Link to="/artist/artist3" className="artist-card">
-      <img
-        src="/images/artists/artist3/s.jpeg"
-        alt="Artist 3"
-        loading="lazy"
-        decoding="async"
-      />
+              <button className="coming-soon-btn" disabled>Coming Soon</button>
+            </div>
+          </div>
 
-      <div className="artist-info">
-        <h3>Artist Three</h3>
+          <div className="artist-card coming-soon-card">
+            <span className="coming-soon-overlay-badge">Coming Soon</span>
+            <img
+              src="/images/artists/artist3/s.jpeg"
+              alt="Artist 3"
+              loading="lazy"
+              decoding="async"
+            />
 
-        <p>
-          Professional Portrait Sketch Artist
-        </p>
+            <div className="artist-info">
+              <h3>Artist Three</h3>
 
-        <ul>
-          <li>✔ Realistic Drawings</li>
-          <li>✔ Customized Sketches</li>
-          <li>✔ Fine Detailing</li>
-        </ul>
+              <p>
+                Professional Portrait Sketch Artist
+              </p>
 
-        <button>View Gallery</button>
-      </div>
-    </Link>
-  </div>
-</section>
+              <ul>
+                <li>✔ Realistic Drawings</li>
+                <li>✔ Customized Sketches</li>
+                <li>✔ Fine Detailing</li>
+              </ul>
+
+              <button className="coming-soon-btn" disabled>Coming Soon</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="featured-projects">
         <div className="section-heading">

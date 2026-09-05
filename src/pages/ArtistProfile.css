@@ -7,6 +7,34 @@
   padding-bottom: 80px;
 }
 
+.artist-coming-soon-notice {
+  margin: 20px 8% 0 8%;
+  padding: 16px 24px;
+  background: linear-gradient(135deg, rgba(255, 152, 0, 0.15), rgba(244, 67, 54, 0.2));
+  border: 1px solid rgba(255, 152, 0, 0.35);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  backdrop-filter: blur(10px);
+}
+
+.artist-coming-soon-notice span {
+  background: linear-gradient(135deg, #ff9800, #f44336);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.artist-coming-soon-notice p {
+  margin: 0;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+}
+
 /* Hero */
 
 .artist-hero {
